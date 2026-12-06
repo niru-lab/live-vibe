@@ -92,6 +92,13 @@
       "when": 1795824111955,
       "tag": "0012_schedule_process_outbox_without_secret_access",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1796595265454,
+      "tag": "0013_restrict_avatars_read",
+      "breakpoints": true
     }
   ]
 }
