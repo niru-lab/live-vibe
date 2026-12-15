@@ -147,7 +147,17 @@ export default function Auth() {
 
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-background p-4">
+    <div className="relative flex min-h-screen flex-col items-center justify-center bg-background p-4">
+      {!isNativeApp() && (
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => navigate('/business')}
+          className="absolute right-4 top-4 z-20 border-primary/35 bg-primary/10 text-xs text-foreground hover:border-primary hover:bg-primary/20 sm:right-6 sm:top-6 sm:text-sm"
+        >
+          feyrn for Business
+        </Button>
+      )}
       <div className="pointer-events-none fixed inset-0 overflow-hidden">
         <div className="absolute -left-40 -top-40 h-80 w-80 rounded-full bg-primary/20 blur-[100px]" />
         <div className="absolute -bottom-40 -right-40 h-80 w-80 rounded-full bg-accent/20 blur-[100px]" />
