@@ -17,5 +17,11 @@
 - [x] Tests für Plan-Regeln; Ablauf im Browser prüfen.
 - [x] Planende und Downgrade: überzählige Anzeigen automatisch pausieren und Regel testen.
 - [x] Planwechsel: Upgrade sofort mit Preisdifferenz, Downgrade zur nächsten Verlängerung; Ablauf testen.
+- [x] Venue Intelligence: geschützte Auswertung mit Planprüfung und anonymer 10-Personen-Regel.
+- [x] Dashboard: Kennzahlen mit Vorzeitraum, Customer Journey und Zeitverlauf.
+- [x] Dashboard: Aktivität, Publikum, Deals, Bewertungen, Events und Stammgäste.
+- [x] Dashboard: Plan-Sperren und CSV-Export nur für zusammengefasste Pro-Daten.
+- [x] Dashboard: 10 Regeltests, zurückgerollte Zugriffs-/Datenschutztests und Browserprüfung mit echten Leerzuständen sowie nur im Browser simulierten vollen Antworten.
+- [x] Datenschutzerklärung bleibt unverändert — ausdrücklich vom Inhaber abgelehnt.
 - [ ] Anzeigen den Gästen in der App zeigen — eigener Schritt, wartet auf Freigabe, weil er die App verändert.
 - [ ] Echte Zahlungen: wartet auf die Freischaltung im Zahlungs-Bereich durch den Inhaber.

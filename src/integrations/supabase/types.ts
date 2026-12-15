@@ -3635,6 +3635,23 @@ export type Database = {
           subscriber_id: string
         }[]
       }
+      business_audience_dimension: {
+        Args: {
+          _city_people: string[]
+          _dimension: string
+          _people: string[]
+          _with_city: boolean
+        }
+        Returns: Json
+      }
+      business_dashboard_counts: {
+        Args: { _from: string; _to: string; _venue_id: string }
+        Returns: Json
+      }
+      business_profile_analytics_eligible: {
+        Args: { _profile_id: string }
+        Returns: boolean
+      }
       calculate_level: { Args: { pts: number }; Returns: number }
       can_review_venue: {
         Args: { _profile_id: string; _venue_id: string }
@@ -3994,6 +4011,14 @@ export type Database = {
           venue_follows: number
           venue_profile_views: number
         }[]
+      }
+      venue_business_audience: {
+        Args: { _range: string; _segment: string; _venue_id: string }
+        Returns: Json
+      }
+      venue_business_dashboard: {
+        Args: { _range: string; _venue_id: string }
+        Returns: Json
       }
       venue_business_plan: { Args: { _venue_id: string }; Returns: string }
       venue_content_performance: {
