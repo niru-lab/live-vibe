@@ -28,7 +28,7 @@ export const AuthUrlHandler = () => {
   // 1) Consume auth params on any route (except /verify + /auth/callback,
   //    which run their own dedicated flow).
   useEffect(() => {
-    if (location.pathname.startsWith('/verify') || location.pathname.startsWith('/auth/callback')) return;
+    if (location.pathname.startsWith('/verify') || location.pathname.startsWith('/auth/callback') || location.pathname.startsWith('/native-auth')) return;
     if (processing.current) return;
 
     const search = new URLSearchParams(window.location.search);

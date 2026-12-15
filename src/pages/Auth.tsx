@@ -13,7 +13,8 @@ import { FeyrnLogo } from '@/components/brand/FeyrnLogo';
 import { lovable } from '@/integrations/lovable/index';
 import { EulaConsent } from '@/components/legal/EulaConsent';
 import { appUrl, oauthRedirectUrl } from '@/lib/appUrl';
-import { socialLoginAvailable } from '@/lib/socialLogin';
+import { isNativeApp, startNativeSocialSignIn } from '@/lib/nativeSocialSignIn';
+import { NATIVE_AUTH_EVENT } from '@/components/auth/NativeAuthBridge';
 import { z } from 'zod';
 import { resolvePostAuthRoute } from '@/lib/authRouting';
 
@@ -117,14 +118,30 @@ export default function Auth() {
     }
   };
 
-  const handleGoogle = async () => {
+  // Native app: sign-in runs in the Safari sheet; NativeAuthBridge signals when it's over.
+  useEffect(() => {
+    const reset = () => setLoading(false);
+    window.addEventListener(NATIVE_AUTH_EVENT, reset);
+    return () => window.removeEventListener(NATIVE_AUTH_EVENT, reset);
+  }, []);
+
+  const handleSocial = async (provider: 'google' | 'apple') => {
     setLoading(true);
-    const { error } = await lovable.auth.signInWithOAuth('google', {
+    if (isNativeApp()) {
+      try {
+        await startNativeSocialSignIn(provider);
+      } catch {
+        setLoading(false);
+        toast({ variant: 'destructive', title: 'Anmeldung fehlgeschlagen', description: 'Bitte versuch es noch einmal.' });
+      }
+      return;
+    }
+    const { error } = await lovable.auth.signInWithOAuth(provider, {
       redirect_uri: oauthRedirectUrl('/auth/callback'),
     });
     if (error) {
       setLoading(false);
-      toast({ variant: 'destructive', title: 'Google-Anmeldung fehlgeschlagen', description: error.message });
+      toast({ variant: 'destructive', title: provider === 'apple' ? 'Apple-Anmeldung fehlgeschlagen' : 'Google-Anmeldung fehlgeschlagen', description: error.message });
     }
   };
 
@@ -159,10 +176,9 @@ export default function Auth() {
             </TabsList>
           </CardHeader>
           <CardContent>
-            {socialLoginAvailable() && (<>
             <button
               type="button"
-              onClick={handleGoogle}
+              onClick={() => handleSocial('google')}
               disabled={loading}
               className="mb-4 flex w-full items-center justify-center gap-3 rounded-xl border border-border/60 bg-background/60 px-4 py-3 text-sm font-semibold text-foreground transition-opacity hover:opacity-90 disabled:opacity-50"
             >
@@ -174,12 +190,22 @@ export default function Auth() {
               </svg>
               Mit Google fortfahren
             </button>
+            <button
+              type="button"
+              onClick={() => handleSocial('apple')}
+              disabled={loading}
+              className="mb-4 flex w-full items-center justify-center gap-3 rounded-xl border border-border/60 bg-foreground px-4 py-3 text-sm font-semibold text-background transition-opacity hover:opacity-90 disabled:opacity-50"
+            >
+              <svg aria-hidden="true" width="16" height="18" viewBox="0 0 16 18" fill="currentColor">
+                <path d="M13.1 9.5c0-2.1 1.7-3.1 1.8-3.2-1-1.4-2.5-1.6-3-1.7-1.3-.1-2.5.8-3.2.8-.6 0-1.6-.7-2.7-.7-1.4 0-2.6.8-3.4 2-1.4 2.5-.4 6.2 1 8.2.7 1 1.5 2.1 2.5 2 1-.04 1.4-.7 2.6-.7 1.2 0 1.6.7 2.6.7 1.1 0 1.8-1 2.5-2 .8-1.1 1.1-2.2 1.1-2.3 0 0-2.1-.8-2.1-3.1h.3zM11 3.3c.5-.7.9-1.6.8-2.5-.8 0-1.7.5-2.3 1.2-.5.6-.9 1.5-.8 2.4.9.1 1.7-.5 2.3-1.1z" />
+              </svg>
+              Mit Apple fortfahren
+            </button>
             <div className="mb-4 flex items-center gap-3">
               <div className="h-px flex-1 bg-border/60" />
               <span className="text-xs text-muted-foreground">oder</span>
               <div className="h-px flex-1 bg-border/60" />
             </div>
-            </>)}
             <TabsContent value="login" className="mt-0">
               <form onSubmit={handleSignIn} className="space-y-4">
                 <div className="space-y-2">

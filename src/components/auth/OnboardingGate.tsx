@@ -14,6 +14,7 @@ const ALLOWED_PREFIXES = [
   '/impressum',
   '/datenschutz',
   '/agb',
+  '/native-auth',
 ];
 
 export const OnboardingGate = () => {

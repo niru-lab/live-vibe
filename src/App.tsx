@@ -32,6 +32,8 @@ import AdminReports from "./pages/AdminReports";
 import { PushPrimer } from "@/components/push/PushPrimer";
 import { LocationGate } from "@/components/location/LocationGate";
 import { PushBridge } from "@/components/push/PushBridge";
+import { NativeAuthBridge } from "@/components/auth/NativeAuthBridge";
+import NativeAuth from "./pages/NativeAuth";
 import AppTour from "@/components/onboarding/AppTour";
 import VenueProfile from "./pages/VenueProfile";
 import CreateEvent from "./pages/CreateEvent";
@@ -83,6 +85,7 @@ const App = () => (
                 <ReferralCapture />
                 <PushPrimer />
                 <PushBridge />
+                <NativeAuthBridge />
                 <LocationGate />
                 <AppTour />
                 <Routes>
@@ -100,6 +103,7 @@ const App = () => (
                   <Route path="/agb" element={<AGB />} />
                   <Route path="/community" element={<Community />} />
                   <Route path="/konto-loeschen" element={<KontoLoeschen />} />
+                  <Route path="/native-auth" element={<NativeAuth />} />
 
                   {/* Signed-in only */}
                   <Route element={<ProtectedRoute />}>
