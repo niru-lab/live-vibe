@@ -1,4 +1,5 @@
 import UIKit
+import Capacitor
 
 /// Adopts the UIWindowScene-based life cycle required by newer iOS SDKs (see the
 /// `UIApplicationSceneManifest` entry in Info.plist). Without this class and the
@@ -16,6 +17,26 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         // automatically from UISceneStoryboardFile in Info.plist, so no manual window/root view
         // controller setup is required here.
         guard scene is UIWindowScene else { return }
+        // Cold start via URL (OAuth callback de.feyrn.app://…) or universal link: with scenes,
+        // iOS hands these to the scene, not to AppDelegate — forward them to Capacitor.
+        if let url = connectionOptions.urlContexts.first?.url {
+            _ = ApplicationDelegateProxy.shared.application(UIApplication.shared, open: url, options: [:])
+        }
+        if let activity = connectionOptions.userActivities.first {
+            _ = ApplicationDelegateProxy.shared.application(UIApplication.shared, continue: activity, restorationHandler: { _ in })
+        }
+    }
+
+    // App already running: URL scheme opens (e.g. Sign in with Apple / Google returning to the app).
+    func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {
+        for context in URLContexts {
+            _ = ApplicationDelegateProxy.shared.application(UIApplication.shared, open: context.url, options: [:])
+        }
+    }
+
+    // App already running: universal links.
+    func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {
+        _ = ApplicationDelegateProxy.shared.application(UIApplication.shared, continue: userActivity, restorationHandler: { _ in })
     }
 
     func sceneDidDisconnect(_ scene: UIScene) {
