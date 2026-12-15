@@ -2542,6 +2542,66 @@ export type Database = {
           },
         ]
       }
+      subscriptions: {
+        Row: {
+          cancel_at_period_end: boolean
+          created_at: string
+          current_period_end: string | null
+          current_period_start: string | null
+          environment: string
+          id: string
+          price_id: string
+          product_id: string
+          status: string
+          stripe_customer_id: string
+          stripe_subscription_id: string
+          updated_at: string
+          user_id: string
+          venue_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          cancel_at_period_end?: boolean
+          created_at?: string
+          current_period_end?: string | null
+          current_period_start?: string | null
+          environment?: string
+          id?: string
+          price_id: string
+          product_id: string
+          status?: string
+          stripe_customer_id: string
+          stripe_subscription_id: string
+          updated_at?: string
+          user_id: string
+          venue_id?: string | null
+        }
+        Update: {
+          cancel_at_period_end?: boolean
+          created_at?: string
+          current_period_end?: string | null
+          current_period_start?: string | null
+          environment?: string
+          id?: string
+          price_id?: string
+          product_id?: string
+          status?: string
+          stripe_customer_id?: string
+          stripe_subscription_id?: string
+          updated_at?: string
+          user_id?: string
+          venue_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "subscriptions_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       suppressed_emails: {
         Row: {
           created_at: string
@@ -2831,6 +2891,57 @@ export type Database = {
         }
         Relationships: []
       }
+      venue_ads: {
+        Row: {
+          body: string | null
+          created_at: string
+          created_by: string
+          ends_at: string | null
+          id: string
+          starts_at: string
+          status: string
+          target_city: string | null
+          title: string
+          updated_at: string
+          venue_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          body?: string | null
+          created_at?: string
+          created_by?: string
+          ends_at?: string | null
+          id?: string
+          starts_at?: string
+          status?: string
+          target_city?: string | null
+          title: string
+          updated_at?: string
+          venue_id: string
+        }
+        Update: {
+          body?: string | null
+          created_at?: string
+          created_by?: string
+          ends_at?: string | null
+          id?: string
+          starts_at?: string
+          status?: string
+          target_city?: string | null
+          title?: string
+          updated_at?: string
+          venue_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "venue_ads_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       venue_agreements: {
         Row: {
           accepted_at: string
@@ -2859,6 +2970,33 @@ export type Database = {
             foreignKeyName: "venue_agreements_venue_id_fkey"
             columns: ["venue_id"]
             isOneToOne: false
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      venue_business: {
+        Row: {
+          started_at: string
+          started_by: string
+          venue_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          started_at?: string
+          started_by: string
+          venue_id: string
+        }
+        Update: {
+          started_at?: string
+          started_by?: string
+          venue_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "venue_business_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: true
             referencedRelation: "venues"
             referencedColumns: ["id"]
           },
@@ -3425,6 +3563,16 @@ export type Database = {
         Args: { _status: string; _venue_id: string }
         Returns: undefined
       }
+      admin_venue_contacts: {
+        Args: { _ids: string[] }
+        Returns: {
+          contact_name: string
+          phone: string
+          register_number: string
+          venue_id: string
+          whatsapp_ok: boolean
+        }[]
+      }
       answer_card: {
         Args: {
           _answer_text: string
@@ -3795,6 +3943,7 @@ export type Database = {
         Returns: boolean
       }
       skip_venue_review: { Args: { _invitation_id: string }; Returns: number }
+      start_venue_business: { Args: { _venue_id: string }; Returns: undefined }
       submit_venue_review: {
         Args: {
           _comment?: string
@@ -3842,6 +3991,7 @@ export type Database = {
           venue_profile_views: number
         }[]
       }
+      venue_business_plan: { Args: { _venue_id: string }; Returns: string }
       venue_content_performance: {
         Args: { _limit?: number; _offset?: number; _since?: string }
         Returns: {

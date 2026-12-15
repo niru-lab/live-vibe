@@ -44,6 +44,7 @@ export default function Welcome() {
             </div>
             <FeyrnLogo size="md" asLink={false} />
           </div>
+          <div className="flex items-center gap-1 sm:gap-2">
           <Button
             variant="ghost"
             size="sm"
@@ -53,6 +54,17 @@ export default function Welcome() {
             Registrieren
             <ArrowRight weight="bold" className="h-4 w-4" />
           </Button>
+          {!isNativeApp() && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => navigate('/business')}
+              className="border-primary/35 bg-primary/10 text-xs text-foreground hover:border-primary hover:bg-primary/20 sm:text-sm"
+            >
+              feyrn for Business
+            </Button>
+          )}
+          </div>
         </header>
 
         <main className="relative z-10 flex flex-1 flex-col items-center justify-center px-5 py-8 sm:px-10 sm:py-12">

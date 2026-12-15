@@ -10,3 +10,10 @@
 # Release
 - [x] Migration 0011 einspielen und Zeitplan sowie Funktion in der Datenbank prüfen.
 - [x] Alle neun Edge Functions neu bereitstellen und den Abschluss prüfen.
+# Feyrn for Business
+- [x] Datenablage: Abos, Planwahl, Anzeigen mit Grenzen 0/3/10.
+- [x] Bezahlung: Checkout, Abo-Verwaltung, Zahlungsbestätigung.
+- [x] Website: Knopf oben rechts (nicht in der iPhone-App), Business-Seite, Planauswahl, Dashboard, Ads Manager.
+- [x] Tests für Plan-Regeln; Ablauf im Browser prüfen.
+- [ ] Anzeigen den Gästen in der App zeigen — eigener Schritt, wartet auf Freigabe, weil er die App verändert.
+- [ ] Echte Zahlungen: wartet auf die Freischaltung im Zahlungs-Bereich durch den Inhaber.

@@ -1,0 +1,3 @@
+# Feyrn for Business
+
+- Feyrn for Business (`/business/*`, lazy-loaded, redirects away when `isNativeApp()`; never link to it from the native app — Apple 3.1.3) is owner-only: plan comes from `subscriptions` (written only by `payments-webhook`, bound to `venue_id`) via `venue_business_plan`; ad limits live in `enforce_venue_ad_limit` and are mirrored in `src/lib/businessPlans.ts` — change both together. `create-checkout` rejects test payments from published origins because test and live share one database. Lapsed plans leave `venue_ads.status = 'active'`; any ad delivery must re-check the plan.
