@@ -13,6 +13,7 @@ import { FeyrnLogo } from '@/components/brand/FeyrnLogo';
 import { lovable } from '@/integrations/lovable/index';
 import { EulaConsent } from '@/components/legal/EulaConsent';
 import { appUrl, oauthRedirectUrl } from '@/lib/appUrl';
+import { socialLoginAvailable } from '@/lib/socialLogin';
 import { z } from 'zod';
 import { resolvePostAuthRoute } from '@/lib/authRouting';
 
@@ -158,6 +159,7 @@ export default function Auth() {
             </TabsList>
           </CardHeader>
           <CardContent>
+            {socialLoginAvailable() && (<>
             <button
               type="button"
               onClick={handleGoogle}
@@ -177,6 +179,7 @@ export default function Auth() {
               <span className="text-xs text-muted-foreground">oder</span>
               <div className="h-px flex-1 bg-border/60" />
             </div>
+            </>)}
             <TabsContent value="login" className="mt-0">
               <form onSubmit={handleSignIn} className="space-y-4">
                 <div className="space-y-2">

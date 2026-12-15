@@ -24,3 +24,4 @@
 - iOS uses the UIScene lifecycle: keep `SceneDelegate`, `UIApplicationSceneManifest` and Main storyboard's `CAPBridgeViewController` aligned; `AppDelegate` still owns push-token forwarding; `SceneDelegate` forwards URL-scheme opens and universal links (cold start + running) to `ApplicationDelegateProxy` — with scenes iOS no longer calls the AppDelegate URL methods. Newer iOS SDKs require scenes at launch.
 
 - All browser Mapbox consumers import `MAPBOX_TOKEN` from `src/lib/mapbox.ts`; never duplicate token literals, so environment configuration stays centralized.
+- Google/Apple sign-in is web-only for now: `socialLoginAvailable()` hides the buttons in the native shell because Lovable's OAuth broker can't complete inside WKWebView; native sign-in (Apple ID token / Google native) must be built before re-enabling them on iOS — and Apple must be shown whenever Google is (guideline 4.8).

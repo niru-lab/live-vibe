@@ -5,9 +5,11 @@ import { ArrowRight, Sparkle } from '@phosphor-icons/react';
 import { Button } from '@/components/ui/button';
 import { FeyrnLogo } from '@/components/brand/FeyrnLogo';
 import { oauthRedirectUrl } from '@/lib/appUrl';
+import { socialLoginAvailable } from '@/lib/socialLogin';
 
 export default function Welcome() {
   const navigate = useNavigate();
+  const showSocial = socialLoginAvailable();
 
   const handleGoogle = async () => {
     const { error } = await lovable.auth.signInWithOAuth('google', {
@@ -90,6 +92,7 @@ export default function Welcome() {
               Was heute Nacht läuft.
             </motion.p>
 
+            {showSocial && (
             <motion.div
               variants={{ hidden: { opacity: 0, y: 14 }, visible: { opacity: 1, y: 0 } }}
               className="mx-auto mt-7 grid w-full max-w-md gap-2.5 sm:grid-cols-2"
@@ -118,6 +121,7 @@ export default function Welcome() {
                 Mit Apple
               </Button>
             </motion.div>
+            )}
 
             <motion.div
               variants={{ hidden: { opacity: 0, y: 12 }, visible: { opacity: 1, y: 0 } }}
