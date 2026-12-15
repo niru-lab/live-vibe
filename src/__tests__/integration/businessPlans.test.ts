@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { BUSINESS_PLANS, canActivateAd, planFromSubscription } from '../../lib/businessPlans';
+import { BUSINESS_PLANS, canActivateAd, planChangeKind, planFromSubscription } from '../../lib/businessPlans';
 
 const now = new Date('2026-12-15T12:00:00Z');
 const future = '2027-01-15T12:00:00Z';
@@ -28,5 +28,17 @@ describe('Feyrn for Business: plans', () => {
     assert.equal(planFromSubscription({ price_id: 'business_pro_monthly', status: 'canceled', current_period_end: future }, now), 'pro');
     assert.equal(planFromSubscription({ price_id: 'business_pro_monthly', status: 'canceled', current_period_end: past }, now), 'free');
     assert.equal(planFromSubscription({ price_id: 'business_pro_monthly', status: 'incomplete', current_period_end: future }, now), 'free');
+  });
+
+  test('Prime to Pro is an immediate upgrade, Pro to Prime is a renewal downgrade', () => {
+    assert.equal(planChangeKind('prime', 'pro'), 'upgrade');
+    assert.equal(planChangeKind('pro', 'prime'), 'downgrade');
+    assert.equal(planChangeKind('prime', 'prime'), 'same');
+  });
+
+  test('an expired paid plan falls back to the zero-ad limit', () => {
+    const expired = { price_id: 'business_pro_monthly', status: 'canceled', current_period_end: past };
+    assert.equal(planFromSubscription(expired, now), 'free');
+    assert.equal(canActivateAd(planFromSubscription(expired, now), 0), false);
   });
 });

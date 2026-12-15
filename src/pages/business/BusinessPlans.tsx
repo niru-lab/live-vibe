@@ -5,17 +5,19 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { StripeEmbeddedCheckout } from '@/components/business/StripeEmbeddedCheckout';
-import { useBusiness, useStartBusiness } from '@/hooks/useBusiness';
+import { useBusiness, useChangeBusinessPlan, useStartBusiness } from '@/hooks/useBusiness';
 import { supabase } from '@/integrations/supabase/client';
 import { getStripeEnvironment } from '@/lib/stripe';
-import { BUSINESS_PLANS, PLAN_ORDER, formatPlanPrice, type BusinessPlan } from '@/lib/businessPlans';
+import { BUSINESS_PLANS, PLAN_ORDER, formatPlanPrice, planChangeKind, type BusinessPlan } from '@/lib/businessPlans';
 
 export default function BusinessPlans() {
   const navigate = useNavigate();
   const { venue, plan, subscription, hasChosenPlan, paymentsReady } = useBusiness();
   const startBusiness = useStartBusiness();
+  const changePlan = useChangeBusinessPlan();
   const [checkoutPlan, setCheckoutPlan] = useState<BusinessPlan | null>(null);
   const [portalLoading, setPortalLoading] = useState(false);
+  const [scheduledDowngradeAt, setScheduledDowngradeAt] = useState<string | null>(null);
 
   if (!venue) return null;
   const hasPaidPlan = plan !== 'free';
@@ -42,13 +44,33 @@ export default function BusinessPlans() {
     window.open(data.url, '_blank', 'noopener');
   };
 
+  const switchPlan = async (targetPlan: Exclude<BusinessPlan, 'free'>) => {
+    if (!venue) return;
+    try {
+      const result = await changePlan.mutateAsync({ venueId: venue.id, targetPlan });
+      if (result.outcome === 'upgraded') {
+        setScheduledDowngradeAt(null);
+        toast.success('Pro ist jetzt aktiv. Die Preisdifferenz wurde abgerechnet.');
+      } else if (result.effectiveAt) {
+        setScheduledDowngradeAt(result.effectiveAt);
+        toast.success(`Prime wird am ${new Date(result.effectiveAt).toLocaleDateString('de-DE')} aktiv.`);
+      }
+    } catch {
+      toast.error('Der Planwechsel hat nicht geklappt. Bitte versuch es erneut.');
+    }
+  };
+
   const action = (id: BusinessPlan) => {
     const isCurrent = hasChosenPlan && plan === id;
     if (isCurrent) return <Button variant="outline" disabled className="w-full">Dein aktueller Plan</Button>;
     if (hasPaidPlan) {
+      if (id === 'free') {
+        return <Button variant="outline" className="w-full" onClick={openPortal} disabled={portalLoading || changePlan.isPending}>Abo kündigen</Button>;
+      }
+      const upgrade = planChangeKind(plan, id) === 'upgrade';
       return (
-        <Button variant="outline" className="w-full" onClick={openPortal} disabled={portalLoading}>
-          {id === 'free' ? 'Abo kündigen' : 'Über Abo-Verwaltung wechseln'}
+        <Button variant="outline" className="w-full" onClick={() => switchPlan(id)} disabled={changePlan.isPending || portalLoading}>
+          {upgrade ? `Jetzt auf ${BUSINESS_PLANS[id].name} upgraden` : `${BUSINESS_PLANS[id].name} zur nächsten Verlängerung`}
         </Button>
       );
     }
@@ -67,9 +89,14 @@ export default function BusinessPlans() {
     <div>
       <h1 className="font-display text-3xl font-bold">Wähle deinen Plan</h1>
       <p className="mt-2 text-sm text-muted-foreground">
-        Für {venue.name}. Prime und Pro laufen monatlich und sind jederzeit kündbar.
+        Für {venue.name}. Upgrades gelten sofort, Downgrades zur nächsten Verlängerung. Beide Pläne sind monatlich kündbar.
       </p>
 
+      {scheduledDowngradeAt && (
+        <p className="mt-4 rounded-xl border border-border bg-card/60 px-4 py-3 text-sm text-muted-foreground">
+          Dein Wechsel zu Prime ist vorgemerkt und wird am {new Date(scheduledDowngradeAt).toLocaleDateString('de-DE')} wirksam. Bis dahin bleibt Pro aktiv.
+        </p>
+      )}
       {subscription?.cancel_at_period_end && subscription.current_period_end && hasPaidPlan && (
         <p className="mt-4 rounded-xl border border-border bg-card/60 px-4 py-3 text-sm text-muted-foreground">
           Dein Abo ist gekündigt und läuft noch bis {new Date(subscription.current_period_end).toLocaleDateString('de-DE')}.

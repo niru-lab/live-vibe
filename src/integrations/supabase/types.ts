@@ -3877,6 +3877,10 @@ export type Database = {
         }
         Returns: undefined
       }
+      pause_venue_ads_over_limit: {
+        Args: { _venue_id: string }
+        Returns: number
+      }
       ping_event_presence: {
         Args: { _lat: number; _lng: number }
         Returns: number

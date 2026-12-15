@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { useProfile } from '@/hooks/useProfile';
-import { paymentsEnvironmentOrNull } from '@/lib/stripe';
+import { getStripeEnvironment, paymentsEnvironmentOrNull } from '@/lib/stripe';
 import { planFromSubscription, type BusinessPlan } from '@/lib/businessPlans';
 
 export interface BusinessSubscription {
@@ -81,6 +81,30 @@ export const useStartBusiness = () => {
       if (error) throw error;
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ['business-state'] }),
+  });
+};
+
+export interface BusinessPlanChangeResult {
+  outcome: 'upgraded' | 'downgrade_scheduled';
+  targetPlan: Exclude<BusinessPlan, 'free'>;
+  effectiveAt?: string;
+}
+
+export const useChangeBusinessPlan = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ venueId, targetPlan }: { venueId: string; targetPlan: Exclude<BusinessPlan, 'free'> }): Promise<BusinessPlanChangeResult> => {
+      const { data, error } = await supabase.functions.invoke('change-business-plan', {
+        body: { venueId, targetPlan, environment: getStripeEnvironment() },
+      });
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+      return data as BusinessPlanChangeResult;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['business-state'] });
+      qc.invalidateQueries({ queryKey: ['venue-ads'] });
+    },
   });
 };
 

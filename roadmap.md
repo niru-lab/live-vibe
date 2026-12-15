@@ -15,5 +15,7 @@
 - [x] Bezahlung: Checkout, Abo-Verwaltung, Zahlungsbestätigung.
 - [x] Website: Knopf oben rechts (nicht in der iPhone-App), Business-Seite, Planauswahl, Dashboard, Ads Manager.
 - [x] Tests für Plan-Regeln; Ablauf im Browser prüfen.
+- [x] Planende und Downgrade: überzählige Anzeigen automatisch pausieren und Regel testen.
+- [x] Planwechsel: Upgrade sofort mit Preisdifferenz, Downgrade zur nächsten Verlängerung; Ablauf testen.
 - [ ] Anzeigen den Gästen in der App zeigen — eigener Schritt, wartet auf Freigabe, weil er die App verändert.
 - [ ] Echte Zahlungen: wartet auf die Freischaltung im Zahlungs-Bereich durch den Inhaber.

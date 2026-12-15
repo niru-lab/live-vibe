@@ -61,6 +61,13 @@ export const isSubscriptionRunning = (sub: SubscriptionState | null | undefined,
 export const planFromSubscription = (sub: SubscriptionState | null | undefined, now = new Date()): BusinessPlan =>
   isSubscriptionRunning(sub, now) ? planFromPriceId(sub!.price_id) : 'free';
 
+export type PlanChangeKind = 'upgrade' | 'downgrade' | 'same';
+
+export const planChangeKind = (current: BusinessPlan, target: BusinessPlan): PlanChangeKind => {
+  const distance = PLAN_ORDER.indexOf(target) - PLAN_ORDER.indexOf(current);
+  return distance > 0 ? 'upgrade' : distance < 0 ? 'downgrade' : 'same';
+};
+
 export const canActivateAd = (plan: BusinessPlan, activeAds: number): boolean =>
   activeAds < BUSINESS_PLANS[plan].maxActiveAds;
 
