@@ -1281,6 +1281,25 @@ export type Database = {
           },
         ]
       }
+      native_auth_handoffs: {
+        Row: {
+          challenge: string
+          created_at: string
+          refresh_token: string
+        }
+        ComputedFields: never
+        Insert: {
+          challenge: string
+          created_at?: string
+          refresh_token: string
+        }
+        Update: {
+          challenge?: string
+          created_at?: string
+          refresh_token?: string
+        }
+        Relationships: []
+      }
       notifications: {
         Row: {
           actor_id: string | null
@@ -3496,6 +3515,14 @@ export type Database = {
           short_code: string
           status: string
         }[]
+      }
+      claim_native_auth_handoff: {
+        Args: { _verifier: string }
+        Returns: string
+      }
+      create_native_auth_handoff: {
+        Args: { _challenge: string; _refresh_token: string }
+        Returns: undefined
       }
       create_notification: {
         Args: {
