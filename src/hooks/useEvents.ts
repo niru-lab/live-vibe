@@ -2,6 +2,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useProfile } from './useProfile';
 import type { Tables, TablesInsert } from '@/integrations/supabase/types';
+import { VENUE_PUBLIC_COLUMNS } from '@/lib/venueColumns';
 
 export type Event = Tables<'events'>;
 export type EventWithCreator = Event & {
@@ -154,7 +155,7 @@ export const useVenues = (city?: string) => {
     queryFn: async () => {
       let query = supabase
         .from('venues')
-        .select('*')
+        .select(VENUE_PUBLIC_COLUMNS)
         .order('name');
 
       if (city) {

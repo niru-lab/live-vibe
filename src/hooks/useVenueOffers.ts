@@ -2,6 +2,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useProfile } from '@/hooks/useProfile';
 import { isOfferLive, PUBLISHABLE_STATUSES, type OfferStatus, type VenueOffer } from '@/lib/offers';
+import { VENUE_PUBLIC_COLUMNS } from '@/lib/venueColumns';
 
 const OFFER_COLUMNS =
   'id,venue_id,event_id,title,description,offer_type,display_text,starts_at,ends_at,status,redemption_instruction,max_activations,category,image_url,conditions,min_age,created_at,updated_at';
@@ -15,7 +16,7 @@ export const useMyVenue = () => {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('venues')
-        .select('*')
+        .select(VENUE_PUBLIC_COLUMNS)
         .eq('owner_profile_id', profile!.id)
         .order('created_at', { ascending: true })
         .limit(1)

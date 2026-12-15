@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import { VENUE_PUBLIC_COLUMNS } from '@/lib/venueColumns';
 
 export type VenueEventStatus = 'live' | 'today' | 'upcoming';
 
@@ -167,7 +168,7 @@ export const useVenueById = (venueId: string | undefined) => {
     enabled: !!venueId,
     queryFn: async () => {
       if (!venueId) return null;
-      const { data, error } = await supabase.from('venues').select('*').eq('id', venueId).maybeSingle();
+      const { data, error } = await supabase.from('venues').select(VENUE_PUBLIC_COLUMNS).eq('id', venueId).maybeSingle();
       if (error) throw error;
       return data;
     },
@@ -220,7 +221,7 @@ export const useVenueProfile = (venueId: string | undefined): VenueProfileResult
     enabled: !!venueId,
     retry: 1,
     queryFn: async () => {
-      const { data, error } = await supabase.from('venues').select('*').eq('id', venueId!).maybeSingle();
+      const { data, error } = await supabase.from('venues').select(VENUE_PUBLIC_COLUMNS).eq('id', venueId!).maybeSingle();
       if (error) throw error;
       return data;
     },

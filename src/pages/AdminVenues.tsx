@@ -4,6 +4,7 @@ import { CaretLeft } from '@phosphor-icons/react';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
+import { VENUE_PUBLIC_COLUMNS } from '@/lib/venueColumns';
 
 export default function AdminVenues() {
   const navigate = useNavigate();
@@ -15,13 +16,28 @@ export default function AdminVenues() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('venues')
-        .select('*')
+        .select(VENUE_PUBLIC_COLUMNS)
         .eq('verification_status', 'pending')
         .order('created_at', { ascending: true });
       if (error) throw error;
       return data ?? [];
     },
   });
+
+  // Private contact columns are not selectable by clients (migration 0016) — admins read them via RPC.
+  type VenueContact = { venue_id: string; contact_name: string | null; phone: string | null; whatsapp_ok: boolean | null; register_number: string | null };
+  const ids = (venues ?? []).map((v) => v.id);
+  const { data: contacts } = useQuery({
+    queryKey: ['admin-venue-contacts', ids],
+    enabled: ids.length > 0,
+    queryFn: async (): Promise<VenueContact[]> => {
+      const client = supabase as unknown as { rpc: (fn: 'admin_venue_contacts', args: { _ids: string[] }) => Promise<{ data: VenueContact[] | null; error: Error | null }> };
+      const { data, error } = await client.rpc('admin_venue_contacts', { _ids: ids });
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+  const contactById = new Map((contacts ?? []).map((c) => [c.venue_id, c]));
 
   const setStatus = useMutation({
     mutationFn: async ({ id, status }: { id: string; status: 'approved' | 'rejected' }) => {
@@ -60,10 +76,10 @@ export default function AdminVenues() {
             </div>
             <Field label="Adresse" value={v.address} />
             <Field label="Kapazität" value={v.capacity} />
-            <Field label="Ansprechpartner" value={v.contact_name} />
-            <Field label="Telefon" value={v.phone} />
+            <Field label="Ansprechpartner" value={contactById.get(v.id)?.contact_name} />
+            <Field label="Telefon" value={contactById.get(v.id)?.phone ? `${contactById.get(v.id)?.phone}${contactById.get(v.id)?.whatsapp_ok ? ' (WhatsApp ok)' : ''}` : null} />
             <Field label="Impressum" value={v.imprint_url} />
-            <Field label="Handelsregister" value={v.register_number} />
+            <Field label="Handelsregister" value={contactById.get(v.id)?.register_number} />
             <Field label="Website" value={v.website} />
             <div className="flex gap-2 pt-2">
               <Button className="flex-1" disabled={setStatus.isPending} onClick={() => setStatus.mutate({ id: v.id, status: 'approved' })}>Freigeben</Button>
