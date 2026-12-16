@@ -3,7 +3,7 @@ import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { lazy, Suspense } from "react";
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, Outlet } from "react-router-dom";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { IconContext } from "@phosphor-icons/react";
@@ -13,6 +13,7 @@ import { SwipeBackProvider } from "@/components/layout/SwipeBackProvider";
 import { OnboardingGate } from "@/components/auth/OnboardingGate";
 import { AuthUrlHandler } from "@/components/auth/AuthUrlHandler";
 import { ProtectedRoute, RoleRoute } from "@/components/auth/RouteGuards";
+import { isBusinessOpen } from "@/lib/businessLaunch";
 import { ReferralCapture } from "@/components/referral/ReferralCapture";
 import Feed from "./pages/Feed";
 import Welcome from "./pages/Welcome";
@@ -66,6 +67,9 @@ const BusinessPlans = lazy(() => import("./pages/business/BusinessPlans"));
 const BusinessDashboard = lazy(() => import("./pages/business/BusinessDashboard"));
 const BusinessAds = lazy(() => import("./pages/business/BusinessAds"));
 const BusinessCheckoutReturn = lazy(() => import("./pages/business/BusinessCheckoutReturn"));
+const BusinessUnderConstruction = lazy(() => import("./pages/business/BusinessUnderConstruction"));
+// Until launch, published hosts see the under-construction page; previews stay open.
+const BusinessGate = () => (isBusinessOpen() ? <Outlet /> : <BusinessUnderConstruction />);
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -114,7 +118,18 @@ const App = () => (
                   <Route path="/community" element={<Community />} />
                   <Route path="/konto-loeschen" element={<KontoLoeschen />} />
                   <Route path="/native-auth" element={<NativeAuth />} />
-                  <Route path="/business" element={<BusinessLanding />} />
+                  <Route element={<BusinessGate />}>
+                    <Route path="/business" element={<BusinessLanding />} />
+                    <Route element={<ProtectedRoute />}>
+                      <Route element={<BusinessLayout />}>
+                        <Route path="/business/plans" element={<BusinessPlans />} />
+                        <Route path="/business/dashboard" element={<BusinessDashboard />} />
+                        <Route path="/business/ads" element={<BusinessAds />} />
+                        <Route path="/business/checkout/return" element={<BusinessCheckoutReturn />} />
+                      </Route>
+                    </Route>
+                    <Route path="/business/*" element={<Navigate to="/business" replace />} />
+                  </Route>
 
                   {/* Signed-in only */}
                   <Route element={<ProtectedRoute />}>
@@ -145,13 +160,6 @@ const App = () => (
                     <Route path="/roomz/create" element={<CreateRoom />} />
                     <Route path="/roomz/:id" element={<RoomDetail />} />
                     <Route path="/settings/privacy/blocked" element={<BlockedUsers />} />
-
-                    <Route element={<BusinessLayout />}>
-                      <Route path="/business/plans" element={<BusinessPlans />} />
-                      <Route path="/business/dashboard" element={<BusinessDashboard />} />
-                      <Route path="/business/ads" element={<BusinessAds />} />
-                      <Route path="/business/checkout/return" element={<BusinessCheckoutReturn />} />
-                    </Route>
 
                     <Route element={<RoleRoute roles={["admin"]} />}>
                       <Route path="/admin/venues" element={<AdminVenues />} />
