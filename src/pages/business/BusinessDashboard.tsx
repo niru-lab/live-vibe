@@ -6,10 +6,12 @@ import { useBusiness } from '@/hooks/useBusiness';
 import { useBusinessDashboard, useBusinessDashboardPlan, useBusinessLive, useBusinessPersona, useBusinessVenues } from '@/hooks/useBusinessDashboard';
 import {
   DASHBOARD_RANGES,
+  DASHBOARD_TABS,
   DASHBOARD_RANGE_LABELS,
   exportBusinessDashboardCsv,
   isDashboardRangeAllowed,
   isPersonaAllowed,
+  normalizeDashboardTab,
   normalizePersonaAges,
   planAtLeast,
   planName,
@@ -66,11 +68,13 @@ export default function BusinessDashboard() {
   const plan = dashboard?.plan ?? initialPlan;
   const effectiveRange = isDashboardRangeAllowed(range, plan) ? range : '7d';
 
-  const live = useBusinessLive(venueId);
+  const tab = normalizeDashboardTab(searchParams.get('bereich'));
+  const liveOpen = tab === 'ueberblick';
+  const live = useBusinessLive(liveOpen ? venueId : undefined);
   const personaMode: PersonaMode = searchParams.get('persona') === 'genre' ? 'genre' : 'age';
   const personaAges = normalizePersonaAges(searchParams.get('alter_von'), searchParams.get('alter_bis'));
   const personaGenre = searchParams.get('genre') ?? '';
-  const persona = useBusinessPersona(venueId, !!dashboard && isPersonaAllowed(plan), { mode: personaMode, ages: personaAges, genre: personaGenre });
+  const persona = useBusinessPersona(venueId, !!dashboard && isPersonaAllowed(plan) && tab === 'publikum', { mode: personaMode, ages: personaAges, genre: personaGenre });
 
   const setParam = (key: string, value: string) => {
     setSearchParams((previous) => {
@@ -164,7 +168,7 @@ export default function BusinessDashboard() {
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <Button variant="outline" size="sm" onClick={() => { void refetch(); void live.refetch(); }} disabled={isRefetching}>
+            <Button variant="outline" size="sm" onClick={() => { void refetch(); if (liveOpen) void live.refetch(); }} disabled={isRefetching}>
               <ArrowClockwise size={16} weight="thin" className={isRefetching ? 'animate-spin' : undefined} aria-hidden /> Aktualisieren
             </Button>
             {planAtLeast(plan, 'pro') ? (
@@ -181,105 +185,132 @@ export default function BusinessDashboard() {
         </p>
       </header>
 
-      <LiveTile live={live.data} updatedAt={live.dataUpdatedAt} error={live.error} />
+      <div role="tablist" aria-label="Dashboard-Bereiche" className="sticky top-0 z-20 -mx-1 flex gap-1 overflow-x-auto rounded-xl border border-border/70 bg-background/90 p-1 backdrop-blur">
+        {DASHBOARD_TABS.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            role="tab"
+            id={`dashboard-tab-${item.id}`}
+            aria-selected={tab === item.id}
+            aria-controls="dashboard-tabpanel"
+            onClick={() => setParam('bereich', item.id)}
+            className={`shrink-0 whitespace-nowrap rounded-lg px-4 py-2 text-sm transition-colors ${tab === item.id ? 'bg-primary/15 text-primary' : 'text-muted-foreground hover:text-foreground'}`}
+          >
+            {item.label}
+          </button>
+        ))}
+      </div>
 
-      <KpiGrid data={dashboard} />
-
-      <DashboardPanel title="Customer Journey" help="Die Stufen zeigen gemessene Kontakte und Aktionen im Zeitraum. Da Aufrufe und Shares keine Nutzer-ID enthalten, sind dies keine durchgehend eindeutigen Personen. Umwandlungsraten vergleichen jeweils zwei benachbarte Stufen und sind ab Prime sichtbar.">
-        <FunnelChart data={dashboard} showConversion={planAtLeast(plan, 'prime')} />
-      </DashboardPanel>
-
-      <PlanGate plan={plan} required="prime">
-        <DashboardPanel title="Aktivität im Zeitverlauf" help="Aufrufe, eindeutige Zusagen und eindeutige nachgewiesene Gäste pro Kalendertag. Vor Ort zählen bestätigte Event-Anwesenheit und verifizierte Vor-Ort-Posts. Standort-Präsenz wird nur kurz gespeichert; ältere Werte sind deshalb kein vollständiges Besuchsarchiv.">
-          <ActivityTimeline points={dashboard.timeline} />
-        </DashboardPanel>
-      </PlanGate>
-
-      <PlanGate plan={plan} required="prime">
-        <DashboardPanel
-          title="Wochentag × Uhrzeit"
-          help="Die Heatmap zeigt, an welchen Wochentagen und zu welchen Uhrzeiten Aufrufe oder nachgewiesene Besuche entstehen. Es gibt keine weiteren Kombinationsfilter."
-          action={
-            <div className="flex gap-1 rounded-lg border border-border/70 p-1" role="group" aria-label="Heatmap-Daten">
-              <button type="button" aria-pressed={activity === 'views'} onClick={() => setParam('aktivitaet', 'views')} className={`rounded-md px-3 py-1 text-xs ${activity === 'views' ? 'bg-primary/15 text-primary' : 'text-muted-foreground'}`}>Aufrufe</button>
-              <button type="button" aria-pressed={activity === 'guests'} onClick={() => setParam('aktivitaet', 'guests')} className={`rounded-md px-3 py-1 text-xs ${activity === 'guests' ? 'bg-primary/15 text-primary' : 'text-muted-foreground'}`}>Vor Ort</button>
-            </div>
-          }
-        >
-          <ActivityHeatmap cells={dashboard.heatmap} kind={activity} />
-        </DashboardPanel>
-      </PlanGate>
-
-      <PlanGate plan={plan} required="prime">
-        <DashboardPanel
-          title="Publikum"
-          help="Wähle Interessenten oder nachgewiesene Gäste. Alle Angaben sind eindimensionale, serverseitig anonymisierte Aggregate von Erwachsenen mit aktueller Analyse-Einwilligung."
-          action={
-            <div className="flex gap-1 rounded-lg border border-border/70 p-1" role="group" aria-label="Publikumssegment">
-              <button type="button" aria-pressed={segment === 'interested'} onClick={() => setParam('publikum', 'interested')} className={`rounded-md px-3 py-1 text-xs ${segment === 'interested' ? 'bg-primary/15 text-primary' : 'text-muted-foreground'}`}>Interessenten</button>
-              <button type="button" aria-pressed={segment === 'guests'} onClick={() => setParam('publikum', 'guests')} className={`rounded-md px-3 py-1 text-xs ${segment === 'guests' ? 'bg-primary/15 text-primary' : 'text-muted-foreground'}`}>Gäste</button>
-            </div>
-          }
-        >
-          <AudienceSection plan={plan} audience={audience} isLoading={audienceLoading} error={audienceError} />
-        </DashboardPanel>
-      </PlanGate>
-
-      <PlanGate plan={plan} required="pro">
-        <DashboardPanel
-          title="Party Persona"
-          help="Wähle ein Alter oder ein Genre und sieh, was diese Gruppe hört, trinkt und wann sie ausgeht. Grundlage sind alle Feyrn-Nutzer deiner Stadt, nicht nur deine Gäste: nur Erwachsene mit aktueller Analyse-Einwilligung, erst ab 10 Personen, Anteile auf 5 % gerundet und ohne genaue Personenzahlen."
-          action={<PersonaModeToggle mode={personaMode} onMode={(mode) => setParam('persona', mode === 'genre' ? 'genre' : 'alter')} />}
-        >
-          {isPersonaAllowed(plan) ? (
-            <PersonaPanel
-              mode={personaMode}
-              ages={personaAges}
-              genre={personaGenre}
-              persona={persona.data}
-              isLoading={persona.isLoading}
-              error={persona.error}
-              onAges={setPersonaAges}
-              onGenre={(genre) => setParam('genre', genre)}
-            />
-          ) : (
-            <EmptyState title="Party Persona" description="Alter oder Genre wählen und sehen, was diese Gruppe in deiner Stadt hört und trinkt." />
-          )}
-        </DashboardPanel>
-      </PlanGate>
-
-      <PlanGate plan={plan} required="prime">
-        <div className="grid gap-6 xl:grid-cols-2">
-          <DashboardPanel title="Deals: aktiviert und eingelöst" help="Aktivierungen werden zum Zeitpunkt der Aktivierung gezählt. Einlösungen stammen ausschließlich aus erfolgreichen Scans; wiederholte oder fremde Codes zählen nicht.">
-            <DealsChart deals={dashboard.deals} />
-          </DashboardPanel>
-          <DashboardPanel title="Einlösungen nach Uhrzeit" help="Erfolgreiche Deal-Einlösungen nach lokaler Stunde. So erkennst du, wann aus einem Deal tatsächlich ein Besuch wird.">
-            <RedemptionHours values={dashboard.redemption_hours} />
-          </DashboardPanel>
-        </div>
-      </PlanGate>
-
-      <DashboardPanel title="Bewertungen" help="Nur sichtbare Bewertungen aus nachgewiesenen Besuchen zählen. Gesamtnote und Kategorien erscheinen ab 5 Bewertungen im gewählten Zeitraum; Musik, Service, Getränke, Wartezeit und Verlauf sind ab Prime.">
-        <ReviewSummary reviews={dashboard.reviews} detailed={planAtLeast(plan, 'prime')} />
-      </DashboardPanel>
-
-      <PlanGate plan={plan} required="prime">
-        <DashboardPanel title="Events im Vergleich" help="Vergleiche Aufrufe, eindeutige Zusagen und nachgewiesene Gäste für Events im gewählten Zeitraum. Legacy-Events werden über den Venue-Inhaber zugeordnet, neue Events direkt über die Location.">
-          <EventsPerformance events={dashboard.events} />
-        </DashboardPanel>
-      </PlanGate>
-
-      <div className="grid gap-6 xl:grid-cols-2">
-        <PlanGate plan={plan} required="pro">
-          <DashboardPanel title="Wiederkehrende Gäste" help="Ein Stammgast hat mindestens zwei verschiedene nachgewiesene Besuchsnächte. Grundlage sind Besuchsnachweise und erfolgreiche Deal-Einlösungen; die Auswertung startet ab 10 Gästen.">
-            <ReturningSummary returning={dashboard.returning} />
-          </DashboardPanel>
-        </PlanGate>
-        <PlanGate plan={plan} required="pro">
-          <DashboardPanel title="Werbeanzeigen" help="Hier sollen Impressionen, Klicks, Klickrate und Einlösungen je Anzeige erscheinen. Da Gäste die Anzeigen noch nicht sehen und keine Anzeigen-ID erfasst wird, bleiben diese Werte ehrlich leer.">
-            <AdsPerformance items={dashboard.ads.items} />
-          </DashboardPanel>
-        </PlanGate>
+      <div role="tabpanel" id="dashboard-tabpanel" aria-labelledby={`dashboard-tab-${tab}`} className="space-y-6">
+        {tab === 'ueberblick' && (
+          <>
+            <LiveTile live={live.data} updatedAt={live.dataUpdatedAt} error={live.error} />
+            <KpiGrid data={dashboard} />
+            <DashboardPanel title="Customer Journey" help="Die Stufen zeigen gemessene Kontakte und Aktionen im Zeitraum. Da Aufrufe und Shares keine Nutzer-ID enthalten, sind dies keine durchgehend eindeutigen Personen. Umwandlungsraten vergleichen jeweils zwei benachbarte Stufen und sind ab Prime sichtbar.">
+              <FunnelChart data={dashboard} showConversion={planAtLeast(plan, 'prime')} />
+            </DashboardPanel>
+            <PlanGate plan={plan} required="prime">
+              <DashboardPanel title="Aktivität im Zeitverlauf" help="Aufrufe, eindeutige Zusagen und eindeutige nachgewiesene Gäste pro Kalendertag. Vor Ort zählen bestätigte Event-Anwesenheit und verifizierte Vor-Ort-Posts. Standort-Präsenz wird nur kurz gespeichert; ältere Werte sind deshalb kein vollständiges Besuchsarchiv.">
+                <ActivityTimeline points={dashboard.timeline} />
+              </DashboardPanel>
+            </PlanGate>
+          </>
+        )}
+        {tab === 'publikum' && (
+          <>
+            <PlanGate plan={plan} required="prime">
+              <DashboardPanel
+                title="Publikum"
+                help="Wähle Interessenten oder nachgewiesene Gäste. Alle Angaben sind eindimensionale, serverseitig anonymisierte Aggregate von Erwachsenen mit aktueller Analyse-Einwilligung."
+                action={
+                  <div className="flex gap-1 rounded-lg border border-border/70 p-1" role="group" aria-label="Publikumssegment">
+                    <button type="button" aria-pressed={segment === 'interested'} onClick={() => setParam('publikum', 'interested')} className={`rounded-md px-3 py-1 text-xs ${segment === 'interested' ? 'bg-primary/15 text-primary' : 'text-muted-foreground'}`}>Interessenten</button>
+                    <button type="button" aria-pressed={segment === 'guests'} onClick={() => setParam('publikum', 'guests')} className={`rounded-md px-3 py-1 text-xs ${segment === 'guests' ? 'bg-primary/15 text-primary' : 'text-muted-foreground'}`}>Gäste</button>
+                  </div>
+                }
+              >
+                <AudienceSection plan={plan} audience={audience} isLoading={audienceLoading} error={audienceError} />
+              </DashboardPanel>
+            </PlanGate>
+            <PlanGate plan={plan} required="pro">
+              <DashboardPanel
+                title="Party Persona"
+                help="Wähle ein Alter oder ein Genre und sieh, was diese Gruppe hört, trinkt und wann sie ausgeht. Grundlage sind alle Feyrn-Nutzer deiner Stadt, nicht nur deine Gäste: nur Erwachsene mit aktueller Analyse-Einwilligung, erst ab 10 Personen, Anteile auf 5 % gerundet und ohne genaue Personenzahlen."
+                action={<PersonaModeToggle mode={personaMode} onMode={(mode) => setParam('persona', mode === 'genre' ? 'genre' : 'alter')} />}
+              >
+                {isPersonaAllowed(plan) ? (
+                  <PersonaPanel
+                    mode={personaMode}
+                    ages={personaAges}
+                    genre={personaGenre}
+                    persona={persona.data}
+                    isLoading={persona.isLoading}
+                    error={persona.error}
+                    onAges={setPersonaAges}
+                    onGenre={(genre) => setParam('genre', genre)}
+                  />
+                ) : (
+                  <EmptyState title="Party Persona" description="Alter oder Genre wählen und sehen, was diese Gruppe in deiner Stadt hört und trinkt." />
+                )}
+              </DashboardPanel>
+            </PlanGate>
+            <PlanGate plan={plan} required="pro">
+              <DashboardPanel title="Wiederkehrende Gäste" help="Ein Stammgast hat mindestens zwei verschiedene nachgewiesene Besuchsnächte. Grundlage sind Besuchsnachweise und erfolgreiche Deal-Einlösungen; die Auswertung startet ab 10 Gästen.">
+                <ReturningSummary returning={dashboard.returning} />
+              </DashboardPanel>
+            </PlanGate>
+          </>
+        )}
+        {tab === 'deals' && (
+          <>
+            <PlanGate plan={plan} required="prime">
+              <div className="grid gap-6 xl:grid-cols-2">
+                <DashboardPanel title="Deals: aktiviert und eingelöst" help="Aktivierungen werden zum Zeitpunkt der Aktivierung gezählt. Einlösungen stammen ausschließlich aus erfolgreichen Scans; wiederholte oder fremde Codes zählen nicht.">
+                  <DealsChart deals={dashboard.deals} />
+                </DashboardPanel>
+                <DashboardPanel title="Einlösungen nach Uhrzeit" help="Erfolgreiche Deal-Einlösungen nach lokaler Stunde. So erkennst du, wann aus einem Deal tatsächlich ein Besuch wird.">
+                  <RedemptionHours values={dashboard.redemption_hours} />
+                </DashboardPanel>
+              </div>
+            </PlanGate>
+          </>
+        )}
+        {tab === 'events' && (
+          <>
+            <PlanGate plan={plan} required="prime">
+              <DashboardPanel title="Events im Vergleich" help="Vergleiche Aufrufe, eindeutige Zusagen und nachgewiesene Gäste für Events im gewählten Zeitraum. Legacy-Events werden über den Venue-Inhaber zugeordnet, neue Events direkt über die Location.">
+                <EventsPerformance events={dashboard.events} />
+              </DashboardPanel>
+            </PlanGate>
+            <PlanGate plan={plan} required="prime">
+              <DashboardPanel
+                title="Wochentag × Uhrzeit"
+                help="Die Heatmap zeigt, an welchen Wochentagen und zu welchen Uhrzeiten Aufrufe oder nachgewiesene Besuche entstehen. Es gibt keine weiteren Kombinationsfilter."
+                action={
+                  <div className="flex gap-1 rounded-lg border border-border/70 p-1" role="group" aria-label="Heatmap-Daten">
+                    <button type="button" aria-pressed={activity === 'views'} onClick={() => setParam('aktivitaet', 'views')} className={`rounded-md px-3 py-1 text-xs ${activity === 'views' ? 'bg-primary/15 text-primary' : 'text-muted-foreground'}`}>Aufrufe</button>
+                    <button type="button" aria-pressed={activity === 'guests'} onClick={() => setParam('aktivitaet', 'guests')} className={`rounded-md px-3 py-1 text-xs ${activity === 'guests' ? 'bg-primary/15 text-primary' : 'text-muted-foreground'}`}>Vor Ort</button>
+                  </div>
+                }
+              >
+                <ActivityHeatmap cells={dashboard.heatmap} kind={activity} />
+              </DashboardPanel>
+            </PlanGate>
+          </>
+        )}
+        {tab === 'bewertungen' && (
+          <>
+            <DashboardPanel title="Bewertungen" help="Nur sichtbare Bewertungen aus nachgewiesenen Besuchen zählen. Gesamtnote und Kategorien erscheinen ab 5 Bewertungen im gewählten Zeitraum; Musik, Service, Getränke, Wartezeit und Verlauf sind ab Prime.">
+              <ReviewSummary reviews={dashboard.reviews} detailed={planAtLeast(plan, 'prime')} />
+            </DashboardPanel>
+            <PlanGate plan={plan} required="pro">
+              <DashboardPanel title="Werbeanzeigen" help="Hier sollen Impressionen, Klicks, Klickrate und Einlösungen je Anzeige erscheinen. Da Gäste die Anzeigen noch nicht sehen und keine Anzeigen-ID erfasst wird, bleiben diese Werte ehrlich leer.">
+                <AdsPerformance items={dashboard.ads.items} />
+              </DashboardPanel>
+            </PlanGate>
+          </>
+        )}
       </div>
     </div>
   );

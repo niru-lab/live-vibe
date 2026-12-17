@@ -344,3 +344,16 @@ export const personaAgeLabel = ({ min, max }: PersonaAges): string =>
 export const personaPercentLabel = (percent: number): string => (percent < 5 ? 'unter 5 %' : `ca. ${percent} %`);
 
 export const isPersonaAllowed = (plan: BusinessPlan): boolean => planAtLeast(plan, 'pro');
+
+/** Dashboard sections shown as tabs; the open one lives in the URL (`bereich`). */
+export const DASHBOARD_TABS = [
+  { id: 'ueberblick', label: 'Überblick' },
+  { id: 'publikum', label: 'Publikum' },
+  { id: 'deals', label: 'Deals' },
+  { id: 'events', label: 'Events' },
+  { id: 'bewertungen', label: 'Bewertungen & Anzeigen' },
+] as const;
+export type DashboardTab = (typeof DASHBOARD_TABS)[number]['id'];
+
+export const normalizeDashboardTab = (value: unknown): DashboardTab =>
+  DASHBOARD_TABS.find((tab) => tab.id === value)?.id ?? 'ueberblick';
