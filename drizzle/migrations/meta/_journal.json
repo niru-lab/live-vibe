@@ -162,6 +162,13 @@
       "when": 1797377636349,
       "tag": "0022_dashboard_category_privacy",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1797531436937,
+      "tag": "0023_party_persona_live_dashboard",
+      "breakpoints": true
     }
   ]
 }

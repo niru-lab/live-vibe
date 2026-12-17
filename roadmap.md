@@ -25,3 +25,7 @@
 - [x] Datenschutzerklärung bleibt unverändert — ausdrücklich vom Inhaber abgelehnt.
 - [ ] Anzeigen den Gästen in der App zeigen — eigener Schritt, wartet auf Freigabe, weil er die App verändert.
 - [ ] Echte Zahlungen: wartet auf die Freischaltung im Zahlungs-Bereich durch den Inhaber.
+- [x] Party Persona (nur Pro): Auswertung nach Alter oder Genre über alle Feyrn-Nutzer der Stadt, erst ab 10 Personen.
+- [x] Live-Zahlen: Kachel „Heute Abend live", Aktualisierung jede Minute, Publikum nur einmal pro Nacht neu.
+- [x] App zählt Aufrufe von Venue-Profil und Events unsichtbar mit (vom Inhaber erlaubt), nur mit Analyse-Einwilligung.
+- [x] Regeltests, Zugriffstests und Browserprüfung für Persona und Live-Zahlen.

@@ -3648,6 +3648,18 @@ export type Database = {
         Args: { _from: string; _to: string; _venue_id: string }
         Returns: Json
       }
+      business_persona_city_people: {
+        Args: { _city: string }
+        Returns: {
+          age_years: number
+          genres: string[]
+          id: string
+        }[]
+      }
+      business_persona_dimension: {
+        Args: { _dimension: string; _people: string[] }
+        Returns: Json
+      }
       business_profile_analytics_eligible: {
         Args: { _profile_id: string }
         Returns: boolean
@@ -4018,6 +4030,17 @@ export type Database = {
       }
       venue_business_dashboard: {
         Args: { _range: string; _venue_id: string }
+        Returns: Json
+      }
+      venue_business_live: { Args: { _venue_id: string }; Returns: Json }
+      venue_business_persona: {
+        Args: {
+          _age_max: number
+          _age_min: number
+          _genre: string
+          _mode: string
+          _venue_id: string
+        }
         Returns: Json
       }
       venue_business_plan: { Args: { _venue_id: string }; Returns: string }

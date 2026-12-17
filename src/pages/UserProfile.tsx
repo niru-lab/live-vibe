@@ -2,7 +2,7 @@ import { BellButton } from '@/components/profile/BellButton';
 import { VenueDealsList } from '@/components/offers/VenueDealsList';
 import { VenueRatingBadge, VenueReviewsPanel } from '@/components/reviews/VenueRating';
 import { useVenueByOwner, useVenueDeals } from '@/hooks/useVenueOffers';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
@@ -21,6 +21,8 @@ import { ReportDialog } from '@/components/moderation/ReportDialog';
 import { useUserLikes, useLikePost, type PostWithAuthor } from '@/hooks/usePosts';
 import { PostDetailDialog } from '@/components/feed/PostDetailDialog';
 import { SendMessageDialog } from '@/components/messaging/SendMessageDialog';
+import { useAnalyticsConsent } from '@/hooks/useAnalyticsConsent';
+import { track } from '@/lib/analytics';
 
 export default function UserProfile() {
   const { username } = useParams<{ username: string }>();
@@ -59,6 +61,13 @@ export default function UserProfile() {
   const { data: ownerVenue } = useVenueByOwner(profile?.id, isVenueAccount);
   const { data: venueDeals } = useVenueDeals(isVenueAccount ? ownerVenue?.id : undefined);
   const [section, setSection] = useState<'posts' | 'deals' | 'reviews'>('posts');
+  // Anonymous view counter for the venue's business dashboard: no viewer identity is stored,
+  // own visits don't count, and it only runs for guests who agreed to usage analysis.
+  const { data: analyticsConsent } = useAnalyticsConsent(myProfile?.user_id ?? undefined);
+  useEffect(() => {
+    if (!ownerVenue?.id || !analyticsConsent || !myProfile?.id || myProfile.id === profile?.id) return;
+    track('venue_profile_viewed', { venueId: ownerVenue.id, surface: 'venue_profile' });
+  }, [ownerVenue?.id, analyticsConsent, myProfile?.id, profile?.id]);
   const toggleFollow = useToggleFollow();
   const { isBlocked, ready: blockReady } = useIsBlockedEitherWay(profile?.id);
 

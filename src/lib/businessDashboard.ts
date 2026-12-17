@@ -274,3 +274,73 @@ export const exportBusinessDashboardCsv = (
 };
 
 export const planName = (plan: BusinessPlan): string => BUSINESS_PLANS[plan].name;
+
+/** The open dashboard re-reads its numbers once a minute. */
+export const DASHBOARD_REFRESH_MS = 60_000;
+
+export interface BusinessLiveData {
+  night: string;
+  generated_at: string;
+  events_tonight: number;
+  going: number;
+  redeemed: number;
+  /** null below 3 people, like the Discover map. */
+  on_site: number | null;
+}
+
+export const freshnessLabel = (updatedAt: number, now: number): string => {
+  const seconds = Math.max(0, Math.round((now - updatedAt) / 1000));
+  if (seconds < 10) return 'Stand: gerade eben';
+  if (seconds < 60) return `Stand: vor ${seconds} Sekunden`;
+  const minutes = Math.floor(seconds / 60);
+  return minutes === 1 ? 'Stand: vor 1 Minute' : `Stand: vor ${minutes} Minuten`;
+};
+
+export type PersonaMode = 'age' | 'genre';
+export type PersonaDimension = 'genres' | 'age' | 'drinks' | 'days' | 'budget' | 'venue_types';
+export const PERSONA_MIN_AGE = 18;
+export const PERSONA_MAX_AGE = 99;
+
+export interface PersonaAges {
+  min: number;
+  max: number;
+}
+
+export interface PersonaRow {
+  label: string;
+  /** Rounded to 5 % steps by the server; exact counts never leave it. */
+  percent: number;
+}
+
+export interface BusinessPersonaData {
+  mode: PersonaMode;
+  city: string | null;
+  available: boolean;
+  message?: string;
+  total_floor: number | null;
+  age_min: number | null;
+  age_max: number | null;
+  genre: string | null;
+  genres: string[];
+  suggested: PersonaAges | null;
+  dimensions: Partial<Record<PersonaDimension, PersonaRow[]>>;
+}
+
+/** Party Persona covers adults only: ages are clamped to 18–99 and put in order. */
+export const normalizePersonaAges = (min: unknown, max: unknown): PersonaAges => {
+  const parse = (value: unknown): number | null => {
+    const parsed = typeof value === 'number' ? value : parseInt(String(value ?? ''), 10);
+    return Number.isFinite(parsed) ? parsed : null;
+  };
+  const clamp = (value: number) => Math.min(PERSONA_MAX_AGE, Math.max(PERSONA_MIN_AGE, Math.trunc(value)));
+  const low = clamp(parse(min) ?? PERSONA_MIN_AGE);
+  const high = clamp(parse(max) ?? low + 3);
+  return low <= high ? { min: low, max: high } : { min: high, max: low };
+};
+
+export const personaAgeLabel = ({ min, max }: PersonaAges): string =>
+  min === max ? `${min} Jahre` : max >= PERSONA_MAX_AGE ? `ab ${min} Jahren` : `${min}–${max} Jahre`;
+
+export const personaPercentLabel = (percent: number): string => (percent < 5 ? 'unter 5 %' : `ca. ${percent} %`);
+
+export const isPersonaAllowed = (plan: BusinessPlan): boolean => planAtLeast(plan, 'pro');

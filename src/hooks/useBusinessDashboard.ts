@@ -3,11 +3,16 @@ import { supabase } from '@/integrations/supabase/client';
 import { useProfile } from '@/hooks/useProfile';
 import { VENUE_PUBLIC_COLUMNS } from '@/lib/venueColumns';
 import type { BusinessPlan } from '@/lib/businessPlans';
-import type {
-  AudienceSegment,
-  BusinessAudienceData,
-  BusinessDashboardData,
-  BusinessDashboardRange,
+import {
+  DASHBOARD_REFRESH_MS,
+  type AudienceSegment,
+  type BusinessAudienceData,
+  type BusinessDashboardData,
+  type BusinessDashboardRange,
+  type BusinessLiveData,
+  type BusinessPersonaData,
+  type PersonaAges,
+  type PersonaMode,
 } from '@/lib/businessDashboard';
 
 export interface BusinessVenueOption {
@@ -81,6 +86,7 @@ export const useBusinessDashboard = (
     queryKey: ['business-intelligence-dashboard', venueId, range],
     enabled: !!venueId,
     staleTime: 30_000,
+    refetchInterval: DASHBOARD_REFRESH_MS,
     queryFn: async (): Promise<BusinessDashboardData> => {
       const { data, error } = await supabase.rpc('venue_business_dashboard', {
         _venue_id: venueId!,
@@ -122,3 +128,41 @@ export const useBusinessDashboard = (
     },
   };
 };
+
+/** Tonight's counters; re-read once a minute while the dashboard is open and visible. */
+export const useBusinessLive = (venueId: string | undefined) => useQuery({
+  queryKey: ['business-intelligence-live', venueId],
+  enabled: !!venueId,
+  staleTime: 30_000,
+  refetchInterval: DASHBOARD_REFRESH_MS,
+  queryFn: async (): Promise<BusinessLiveData> => {
+    const { data, error } = await supabase.rpc('venue_business_live', { _venue_id: venueId! });
+    if (error) throw error;
+    return data as unknown as BusinessLiveData;
+  },
+});
+
+export interface PersonaSelection {
+  mode: PersonaMode;
+  ages: PersonaAges;
+  genre: string;
+}
+
+/** Pro-only market persona of the venue's city; the server enforces plan, adults, consent and k = 10. */
+export const useBusinessPersona = (venueId: string | undefined, enabled: boolean, selection: PersonaSelection) => useQuery({
+  queryKey: ['business-intelligence-persona', venueId, selection.mode, selection.ages.min, selection.ages.max, selection.genre],
+  enabled: !!venueId && enabled,
+  staleTime: 5 * 60_000,
+  queryFn: async (): Promise<BusinessPersonaData> => {
+    const { data, error } = await supabase.rpc('venue_business_persona', {
+      _venue_id: venueId!,
+      _mode: selection.mode,
+      _age_min: selection.ages.min,
+      _age_max: selection.ages.max,
+      _genre: selection.genre,
+    });
+    if (error) throw error;
+    const raw = data as unknown as BusinessPersonaData;
+    return { ...raw, genres: raw.genres ?? [], dimensions: raw.dimensions ?? {}, suggested: raw.suggested ?? null };
+  },
+});

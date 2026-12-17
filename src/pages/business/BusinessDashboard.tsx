@@ -3,16 +3,20 @@ import { ArrowClockwise, DownloadSimple, LockSimple } from '@phosphor-icons/reac
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useBusiness } from '@/hooks/useBusiness';
-import { useBusinessDashboard, useBusinessDashboardPlan, useBusinessVenues } from '@/hooks/useBusinessDashboard';
+import { useBusinessDashboard, useBusinessDashboardPlan, useBusinessLive, useBusinessPersona, useBusinessVenues } from '@/hooks/useBusinessDashboard';
 import {
   DASHBOARD_RANGES,
   DASHBOARD_RANGE_LABELS,
   exportBusinessDashboardCsv,
   isDashboardRangeAllowed,
+  isPersonaAllowed,
+  normalizePersonaAges,
   planAtLeast,
   planName,
   type AudienceSegment,
   type BusinessDashboardRange,
+  type PersonaAges,
+  type PersonaMode,
 } from '@/lib/businessDashboard';
 import { DashboardPanel, EmptyState, PlanGate, rangeLockLabel } from '@/components/business/dashboard/DashboardPanel';
 import {
@@ -28,6 +32,8 @@ import {
   ReviewSummary,
 } from '@/components/business/dashboard/DashboardCharts';
 import { AudienceSection } from '@/components/business/dashboard/AudiencePanels';
+import { FreshnessLabel, LiveTile } from '@/components/business/dashboard/LiveTile';
+import { PersonaModeToggle, PersonaPanel } from '@/components/business/dashboard/PersonaPanel';
 
 export default function BusinessDashboard() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -60,10 +66,25 @@ export default function BusinessDashboard() {
   const plan = dashboard?.plan ?? initialPlan;
   const effectiveRange = isDashboardRangeAllowed(range, plan) ? range : '7d';
 
+  const live = useBusinessLive(venueId);
+  const personaMode: PersonaMode = searchParams.get('persona') === 'genre' ? 'genre' : 'age';
+  const personaAges = normalizePersonaAges(searchParams.get('alter_von'), searchParams.get('alter_bis'));
+  const personaGenre = searchParams.get('genre') ?? '';
+  const persona = useBusinessPersona(venueId, !!dashboard && isPersonaAllowed(plan), { mode: personaMode, ages: personaAges, genre: personaGenre });
+
   const setParam = (key: string, value: string) => {
     setSearchParams((previous) => {
       const next = new URLSearchParams(previous);
       next.set(key, value);
+      return next;
+    });
+  };
+
+  const setPersonaAges = (ages: PersonaAges) => {
+    setSearchParams((previous) => {
+      const next = new URLSearchParams(previous);
+      next.set('alter_von', String(ages.min));
+      next.set('alter_bis', String(ages.max));
       return next;
     });
   };
@@ -143,7 +164,7 @@ export default function BusinessDashboard() {
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <Button variant="outline" size="sm" onClick={() => void refetch()} disabled={isRefetching}>
+            <Button variant="outline" size="sm" onClick={() => { void refetch(); void live.refetch(); }} disabled={isRefetching}>
               <ArrowClockwise size={16} weight="thin" className={isRefetching ? 'animate-spin' : undefined} aria-hidden /> Aktualisieren
             </Button>
             {planAtLeast(plan, 'pro') ? (
@@ -156,9 +177,11 @@ export default function BusinessDashboard() {
           </div>
         </div>
         <p className="mt-3 text-[11px] text-muted-foreground" aria-live="polite">
-          {isRefetching ? 'Daten werden aktualisiert …' : dataUpdatedAt ? `Zuletzt aktualisiert: ${new Date(dataUpdatedAt).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })} Uhr` : 'Auswertung geladen'}
+          <FreshnessLabel updatedAt={dataUpdatedAt} refreshing={isRefetching} /> · aktualisiert sich jede Minute von selbst
         </p>
       </header>
+
+      <LiveTile live={live.data} updatedAt={live.dataUpdatedAt} error={live.error} />
 
       <KpiGrid data={dashboard} />
 
@@ -199,6 +222,29 @@ export default function BusinessDashboard() {
           }
         >
           <AudienceSection plan={plan} audience={audience} isLoading={audienceLoading} error={audienceError} />
+        </DashboardPanel>
+      </PlanGate>
+
+      <PlanGate plan={plan} required="pro">
+        <DashboardPanel
+          title="Party Persona"
+          help="Wähle ein Alter oder ein Genre und sieh, was diese Gruppe hört, trinkt und wann sie ausgeht. Grundlage sind alle Feyrn-Nutzer deiner Stadt, nicht nur deine Gäste: nur Erwachsene mit aktueller Analyse-Einwilligung, erst ab 10 Personen, Anteile auf 5 % gerundet und ohne genaue Personenzahlen."
+          action={<PersonaModeToggle mode={personaMode} onMode={(mode) => setParam('persona', mode === 'genre' ? 'genre' : 'alter')} />}
+        >
+          {isPersonaAllowed(plan) ? (
+            <PersonaPanel
+              mode={personaMode}
+              ages={personaAges}
+              genre={personaGenre}
+              persona={persona.data}
+              isLoading={persona.isLoading}
+              error={persona.error}
+              onAges={setPersonaAges}
+              onGenre={(genre) => setParam('genre', genre)}
+            />
+          ) : (
+            <EmptyState title="Party Persona" description="Alter oder Genre wählen und sehen, was diese Gruppe in deiner Stadt hört und trinkt." />
+          )}
         </DashboardPanel>
       </PlanGate>
 
