@@ -7,11 +7,48 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
-import { useBusiness, useCreateAd, useDeleteAd, useSetAdStatus, useVenueAds, type VenueAd } from '@/hooks/useBusiness';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { useBusiness, useCreateAd, useDeleteAd, useSetAdStatus, useVenueAdEvents, useVenueAds, type VenueAd } from '@/hooks/useBusiness';
+import { useProfile } from '@/hooks/useProfile';
+import { GENRES } from '@/components/onboarding/steps/StepGenres';
+import { DRINKS } from '@/components/onboarding/steps/StepDrink';
+import { AD_MAX_TAGS, AD_REACH_OPTIONS, adReachLabel, promotesAlcohol, type AdReach } from '@/lib/feedAds';
 import { BUSINESS_PLANS, canActivateAd } from '@/lib/businessPlans';
 
 const STATUS_LABEL: Record<VenueAd['status'], string> = { draft: 'Entwurf', active: 'Aktiv', paused: 'Pausiert' };
 const today = () => new Date().toISOString().slice(0, 10);
+// Same words the guests pick when they sign up, so an ad's music and drinks can match their answers.
+const DRINK_OPTIONS = DRINKS.map((d) => d.label).filter((label) => label !== 'Kommt drauf an');
+const NO_EVENT = 'none';
+
+function TagPicker({ label, options, selected, onChange }: { label: string; options: string[]; selected: string[]; onChange: (next: string[]) => void }) {
+  const toggle = (option: string) => {
+    if (selected.includes(option)) return onChange(selected.filter((s) => s !== option));
+    if (selected.length >= AD_MAX_TAGS) return void toast.error(`Du kannst höchstens ${AD_MAX_TAGS} auswählen.`);
+    onChange([...selected, option]);
+  };
+  return (
+    <fieldset className="space-y-1.5">
+      <legend className="text-sm font-medium">{label} <span className="font-normal text-muted-foreground">({selected.length} von {AD_MAX_TAGS})</span></legend>
+      <div className="flex max-h-40 flex-wrap gap-1.5 overflow-y-auto pt-1.5">
+        {options.map((option) => {
+          const on = selected.includes(option);
+          return (
+            <button
+              key={option}
+              type="button"
+              aria-pressed={on}
+              onClick={() => toggle(option)}
+              className={`rounded-full border px-2.5 py-1 text-xs transition-colors ${on ? 'border-primary bg-primary/15 text-primary' : 'border-border text-muted-foreground hover:border-primary/50'}`}
+            >
+              {option}
+            </button>
+          );
+        })}
+      </div>
+    </fieldset>
+  );
+}
 
 export default function BusinessAds() {
   const { venue, plan } = useBusiness();
@@ -22,7 +59,12 @@ export default function BusinessAds() {
 
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
-  const [city, setCity] = useState('');
+  const { data: profile } = useProfile();
+  const events = useVenueAdEvents(venue?.id, profile?.id);
+  const [reach, setReach] = useState<AdReach>('city');
+  const [genres, setGenres] = useState<string[]>([]);
+  const [drinks, setDrinks] = useState<string[]>([]);
+  const [eventId, setEventId] = useState(NO_EVENT);
   const [startsOn, setStartsOn] = useState(today());
   const [endsOn, setEndsOn] = useState('');
 
@@ -45,11 +87,14 @@ export default function BusinessAds() {
         venue_id: venue.id,
         title: cleanTitle,
         body: body.trim() || null,
-        target_city: city.trim() || null,
         starts_at: new Date(`${startsOn}T00:00:00`).toISOString(),
         ends_at: endsOn ? new Date(`${endsOn}T23:59:59`).toISOString() : null,
+        reach,
+        genres,
+        drinks,
+        event_id: eventId === NO_EVENT ? null : eventId,
       });
-      setTitle(''); setBody(''); setCity(''); setEndsOn('');
+      setTitle(''); setBody(''); setEndsOn(''); setReach('city'); setGenres([]); setDrinks([]); setEventId(NO_EVENT);
       toast.success('Anzeige als Entwurf gespeichert.');
     } catch {
       toast.error('Die Anzeige konnte nicht gespeichert werden.');
@@ -82,6 +127,14 @@ export default function BusinessAds() {
         {planInfo.maxActiveAds > 0 && <span>{activeCount} von {planInfo.maxActiveAds} aktiv.</span>}
         {plan !== 'pro' && <Link to="/business/plans" className="ml-1 text-primary underline">Plan ändern</Link>}
       </p>
+      <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
+        Aktive Anzeigen erscheinen im Feed der Feyrn-App – bei Gästen, zu denen sie passen: nach Musik, Getränken, Nähe und Interesse an deiner Location.
+      </p>
+      {venue && venue.verification_status !== 'approved' && (
+        <p role="status" className="mt-3 max-w-2xl rounded-xl border border-primary/30 bg-primary/10 p-3 text-sm">
+          Deine Location ist noch nicht freigegeben. Du kannst Anzeigen schon vorbereiten – Gäste sehen sie, sobald die Freigabe da ist.
+        </p>
+      )}
 
       <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,380px)_1fr]">
         <form onSubmit={submit} className="space-y-4 rounded-2xl border border-border bg-card/60 p-5">
@@ -94,9 +147,42 @@ export default function BusinessAds() {
             <Label htmlFor="ad-body">Text</Label>
             <Textarea id="ad-body" value={body} onChange={(e) => setBody(e.target.value)} maxLength={200} rows={3} />
           </div>
+          <fieldset className="space-y-1.5">
+            <legend className="text-sm font-medium">Reichweite</legend>
+            <div className="grid gap-2 pt-1.5 sm:grid-cols-3" role="radiogroup" aria-label="Reichweite">
+              {AD_REACH_OPTIONS.map((option) => (
+                <button
+                  key={option.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={reach === option.id}
+                  onClick={() => setReach(option.id)}
+                  className={`rounded-xl border p-2.5 text-left transition-colors ${reach === option.id ? 'border-primary bg-primary/15' : 'border-border hover:border-primary/50'}`}
+                >
+                  <span className="block text-sm font-medium">{option.label}</span>
+                  <span className="block text-xs text-muted-foreground">{option.id === 'city' && venue?.city ? `Gäste aus ${venue.city}` : option.hint}</span>
+                </button>
+              ))}
+            </div>
+          </fieldset>
+          <TagPicker label="Musik" options={GENRES} selected={genres} onChange={setGenres} />
+          <TagPicker label="Getränke" options={DRINK_OPTIONS} selected={drinks} onChange={setDrinks} />
+          {promotesAlcohol(drinks) && (
+            <p className="text-xs text-muted-foreground">Diese Anzeige bewirbt Alkohol und wird nur Gästen ab 18 gezeigt.</p>
+          )}
           <div className="space-y-1.5">
-            <Label htmlFor="ad-city">Stadt</Label>
-            <Input id="ad-city" value={city} onChange={(e) => setCity(e.target.value)} maxLength={60} placeholder="z. B. Stuttgart" />
+            <Label htmlFor="ad-event">Beworbenes Event (optional)</Label>
+            <Select value={eventId} onValueChange={setEventId}>
+              <SelectTrigger id="ad-event"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value={NO_EVENT}>Kein Event – die Location bewerben</SelectItem>
+                {(events.data ?? []).map((event) => (
+                  <SelectItem key={event.id} value={event.id}>
+                    {event.name} · {new Date(event.starts_at).toLocaleDateString('de-DE')}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
@@ -128,9 +214,12 @@ export default function BusinessAds() {
                     {ad.body && <p className="mt-1 text-sm text-muted-foreground">{ad.body}</p>}
                     <p className="mt-2 text-xs text-muted-foreground">
                       {STATUS_LABEL[ad.status]}
-                      {ad.target_city ? ` · ${ad.target_city}` : ''} · ab {new Date(ad.starts_at).toLocaleDateString('de-DE')}
+                      {` · ${adReachLabel(ad.reach)}`}{ad.is_alcohol ? ' · ab 18' : ''} · ab {new Date(ad.starts_at).toLocaleDateString('de-DE')}
                       {ad.ends_at ? ` bis ${new Date(ad.ends_at).toLocaleDateString('de-DE')}` : ''}
                     </p>
+                    {(ad.genres.length > 0 || ad.drinks.length > 0) && (
+                      <p className="mt-1 text-xs text-muted-foreground">{[...ad.genres, ...ad.drinks].join(' · ')}</p>
+                    )}
                   </div>
                   <div className="flex shrink-0 items-center gap-2">
                     <Switch

@@ -13,6 +13,7 @@ import { VenueDealsList } from '@/components/offers/VenueDealsList';
 import { VenueRatingBadge, VenueReviewsPanel } from '@/components/reviews/VenueRating';
 import { BellButton } from '@/components/profile/BellButton';
 import { ArrowLeft, MapPin } from 'lucide-react';
+import { recordAdInterest } from '@/hooks/useFeedAds';
 
 export default function VenueProfile() {
   const { id } = useParams<{ id: string }>();
@@ -50,6 +51,7 @@ export default function VenueProfile() {
 
   useEffect(() => {
     if (venue?.id) track('venue_profile_opened_from_map', { venueId: venue.id, surface: 'venue_profile' });
+    recordAdInterest(venue?.id);
   }, [venue?.id]);
 
   return (

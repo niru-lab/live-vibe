@@ -5,6 +5,7 @@ import { VENUE_PUBLIC_COLUMNS } from '@/lib/venueColumns';
 import type { BusinessPlan } from '@/lib/businessPlans';
 import {
   DASHBOARD_REFRESH_MS,
+  type AdReportRow,
   type AudienceSegment,
   type BusinessAudienceData,
   type BusinessDashboardData,
@@ -164,5 +165,18 @@ export const useBusinessPersona = (venueId: string | undefined, enabled: boolean
     if (error) throw error;
     const raw = data as unknown as BusinessPersonaData;
     return { ...raw, genres: raw.genres ?? [], dimensions: raw.dimensions ?? {}, suggested: raw.suggested ?? null };
+  },
+});
+
+/** Pro-only totals per ad (impressions, people reached, clicks); the server enforces membership and plan. */
+export const useBusinessAdReport = (venueId: string | undefined, enabled: boolean) => useQuery({
+  queryKey: ['business-intelligence-ads', venueId],
+  enabled: !!venueId && enabled,
+  staleTime: 30_000,
+  refetchInterval: DASHBOARD_REFRESH_MS,
+  queryFn: async (): Promise<AdReportRow[]> => {
+    const { data, error } = await supabase.rpc('venue_ad_report', { _venue_id: venueId! });
+    if (error) throw error;
+    return (data as unknown as AdReportRow[]) ?? [];
   },
 });

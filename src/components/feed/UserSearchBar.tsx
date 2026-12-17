@@ -8,6 +8,7 @@ import { useProfile } from '@/hooks/useProfile';
 import { useToggleFollow } from '@/hooks/useFollowStats';
 import { useHiddenUserIds } from '@/hooks/useBlockUser';
 import { useQueryClient } from '@tanstack/react-query';
+import { useAdSearchSignal } from '@/hooks/useFeedAds';
 
 interface SearchResult {
   id: string;
@@ -41,6 +42,8 @@ export const UserSearchBar = () => {
     document.addEventListener('mousedown', onClick);
     return () => document.removeEventListener('mousedown', onClick);
   }, []);
+
+  useAdSearchSignal(debounced);
 
   const hiddenKey = Array.from(hiddenUserIds).sort().join(',');
   const { data: results = [], isLoading } = useQuery({

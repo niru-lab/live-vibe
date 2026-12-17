@@ -3,7 +3,7 @@ import { ArrowClockwise, DownloadSimple, LockSimple } from '@phosphor-icons/reac
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useBusiness } from '@/hooks/useBusiness';
-import { useBusinessDashboard, useBusinessDashboardPlan, useBusinessLive, useBusinessPersona, useBusinessVenues } from '@/hooks/useBusinessDashboard';
+import { useBusinessAdReport, useBusinessDashboard, useBusinessDashboardPlan, useBusinessLive, useBusinessPersona, useBusinessVenues } from '@/hooks/useBusinessDashboard';
 import {
   DASHBOARD_RANGES,
   DASHBOARD_TABS,
@@ -75,6 +75,7 @@ export default function BusinessDashboard() {
   const personaAges = normalizePersonaAges(searchParams.get('alter_von'), searchParams.get('alter_bis'));
   const personaGenre = searchParams.get('genre') ?? '';
   const persona = useBusinessPersona(venueId, !!dashboard && isPersonaAllowed(plan) && tab === 'publikum', { mode: personaMode, ages: personaAges, genre: personaGenre });
+  const adReport = useBusinessAdReport(venueId, !!dashboard && planAtLeast(plan, 'pro') && tab === 'bewertungen');
 
   const setParam = (key: string, value: string) => {
     setSearchParams((previous) => {
@@ -305,8 +306,8 @@ export default function BusinessDashboard() {
               <ReviewSummary reviews={dashboard.reviews} detailed={planAtLeast(plan, 'prime')} />
             </DashboardPanel>
             <PlanGate plan={plan} required="pro">
-              <DashboardPanel title="Werbeanzeigen" help="Hier sollen Impressionen, Klicks, Klickrate und Einlösungen je Anzeige erscheinen. Da Gäste die Anzeigen noch nicht sehen und keine Anzeigen-ID erfasst wird, bleiben diese Werte ehrlich leer.">
-                <AdsPerformance items={dashboard.ads.items} />
+              <DashboardPanel title="Werbeanzeigen" help="Einblendungen, erreichte Gäste, Klicks und Klickrate je Anzeige aus dem Feed der Feyrn-App. Es sind immer Summen – einzelne Gäste sind nie erkennbar.">
+                <AdsPerformance items={adReport.data ?? []} isLoading={adReport.isLoading} error={!!adReport.error} />
               </DashboardPanel>
             </PlanGate>
           </>

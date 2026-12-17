@@ -11,6 +11,7 @@ import { RoomzSheet } from '@/components/discover/RoomzSheet';
 import { useQueryClient } from '@tanstack/react-query';
 import { useProfile } from '@/hooks/useProfile';
 import { markSessionExploring } from '@/lib/nudgeConfig';
+import { useAdSearchSignal } from '@/hooks/useFeedAds';
 
 const StuttgartMap = lazy(() => import('@/components/maps/StuttgartMap').then(m => ({ default: m.StuttgartMap })));
 
@@ -34,6 +35,7 @@ const CITY_ALIASES: Record<string, string> = {
 export default function Discover() {
   const { data: profile } = useProfile();
   const [searchQuery, setSearchQuery] = useState('');
+  useAdSearchSignal(searchQuery);
   const [selectedCity, setSelectedCity] = useState<string | null>(null);
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [filters, setFilters] = useState<FilterState | null>(null);

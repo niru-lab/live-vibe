@@ -23,9 +23,16 @@
 - [x] Dashboard: Plan-Sperren und CSV-Export nur für zusammengefasste Pro-Daten.
 - [x] Dashboard: 10 Regeltests, zurückgerollte Zugriffs-/Datenschutztests und Browserprüfung mit echten Leerzuständen sowie nur im Browser simulierten vollen Antworten.
 - [x] Datenschutzerklärung bleibt unverändert — ausdrücklich vom Inhaber abgelehnt.
-- [ ] Anzeigen den Gästen in der App zeigen — eigener Schritt, wartet auf Freigabe, weil er die App verändert.
 - [ ] Echte Zahlungen: wartet auf die Freischaltung im Zahlungs-Bereich durch den Inhaber.
 - [x] Party Persona (nur Pro): Auswertung nach Alter oder Genre über alle Feyrn-Nutzer der Stadt, erst ab 10 Personen.
 - [x] Live-Zahlen: Kachel „Heute Abend live", Aktualisierung jede Minute, Publikum nur einmal pro Nacht neu.
 - [x] App zählt Aufrufe von Venue-Profil und Events unsichtbar mit (vom Inhaber erlaubt), nur mit Analyse-Einwilligung.
 - [x] Regeltests, Zugriffstests und Browserprüfung für Persona und Live-Zahlen.
+# Anzeigen im App-Feed (freigegeben 2026-12-17)
+- [ ] Datenablage: Reichweite, Musik, Getränke, Event je Anzeige; Punktesystem; Einblendungen, Klicks, „Nicht interessiert".
+- [ ] Ads Manager: Reichweite, Musik, Getränke und Event wählbar.
+- [ ] App-Feed: Anzeige nach je fünf Beiträgen, als „Anzeige" gekennzeichnet, mit „Nicht interessiert".
+- [ ] App: Interesse an Locations und Suchen mitzählen (nur mit Werbe-Einwilligung).
+- [ ] Dashboard (Pro): echte Einblendungen und Klicks je Anzeige.
+- [ ] Regeltests für das Punktesystem und Browserprüfung.
+- [ ] Zusatzbudget für mehr Reichweite — wartet auf die Preise des Inhabers.

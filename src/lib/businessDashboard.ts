@@ -91,6 +91,17 @@ export interface AdPerformance {
   redemptions: number | null;
 }
 
+/** Measured totals per ad from the guest feed (Pro). Never per guest. */
+export interface AdReportRow {
+  ad_id: string;
+  title: string;
+  status: 'draft' | 'active' | 'paused';
+  impressions: number;
+  reach: number;
+  clicks: number;
+  click_rate: number | null;
+}
+
 export interface BusinessDashboardData {
   plan: BusinessPlan;
   range: BusinessDashboardRange;

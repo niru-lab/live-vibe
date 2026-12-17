@@ -25,6 +25,9 @@ import { useEngagementNudge, ENGAGEMENT_DISMISS_KEY } from '@/hooks/useEngagemen
 import { EngagementNudgeCard } from '@/components/feed/EngagementNudgeCard';
 import { FeedDealsStrip } from '@/components/feed/FeedDealsStrip';
 import { OpenReviewsCard } from '@/components/reviews/OpenReviewsCard';
+import { FeedAdCard } from '@/components/feed/FeedAdCard';
+import { useFeedAds } from '@/hooks/useFeedAds';
+import { interleaveAds } from '@/lib/feedAds';
 
 export default function Feed() {
   const { user, loading: authLoading } = useAuth();
@@ -94,6 +97,12 @@ export default function Feed() {
 
   const activePosts = (venueFilter ? taggedPosts : posts) as PostWithAuthor[] | undefined;
   const isLoading = venueFilter ? taggedLoading : postsLoading;
+  // Ads only in the regular feed, never inside a venue's own post list.
+  const { data: feedAds } = useFeedAds(!venueFilter);
+  const feedItems = useMemo(
+    () => interleaveAds(activePosts ?? [], venueFilter ? [] : feedAds ?? []),
+    [activePosts, feedAds, venueFilter],
+  );
 
   if (authLoading) {
     return (
@@ -185,16 +194,18 @@ export default function Feed() {
                   }}
                 />
               )}
-            {activePosts.map((post) => (
+            {feedItems.map((item) => item.kind === 'ad' ? (
+              <FeedAdCard key={`ad-${item.ad.ad_id}`} ad={item.ad} />
+            ) : (
               <button
-                key={post.id}
+                key={item.post.id}
                 type="button"
-                onClick={() => setOpenPost(post)}
+                onClick={() => setOpenPost(item.post)}
                 className="text-left w-full focus:outline-none focus:ring-2 focus:ring-primary/40 rounded-[18px]"
               >
                 <PostCard
-                  post={post}
-                  isLiked={likedPosts.includes(post.id)}
+                  post={item.post}
+                  isLiked={likedPosts.includes(item.post.id)}
                   onLike={handleLike}
                 />
               </button>

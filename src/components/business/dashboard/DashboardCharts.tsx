@@ -21,7 +21,7 @@ import {
   UserPlus,
 } from '@phosphor-icons/react';
 import type {
-  AdPerformance,
+  AdReportRow,
   BusinessDashboardData,
   DashboardMetrics,
   DealPerformance,
@@ -312,15 +312,16 @@ export function ReturningSummary({ returning }: { returning: ReturningGuests }) 
   );
 }
 
-export function AdsPerformance({ items }: { items: AdPerformance[] }) {
+export function AdsPerformance({ items, isLoading, error }: { items: AdReportRow[]; isLoading?: boolean; error?: boolean }) {
+  const status = (ad: AdReportRow) => (ad.status === 'active' ? 'Aktiv' : ad.status === 'paused' ? 'Pausiert' : 'Entwurf');
   return (
     <div className="space-y-4">
-      <p className="rounded-xl border border-border/70 bg-muted/40 p-3 text-xs leading-relaxed text-muted-foreground">Anzeigen werden Gästen noch nicht gezeigt. Deshalb werden auch keine Einblendungen oder Klicks gemessen; Striche bedeuten „nicht erfasst“, nicht null.</p>
-      {!items.length ? <EmptyState title="Noch keine Anzeigen" description="Sobald du im Ads Manager eine Anzeige vorbereitest, erscheint sie hier mit ihrem Messstatus." /> : (
+      <p className="rounded-xl border border-border/70 bg-muted/40 p-3 text-xs leading-relaxed text-muted-foreground">Gezählt wird, sobald eine Anzeige im Feed der App wirklich zu sehen war. Du siehst nur Summen je Anzeige – nie, welche Gäste sie gesehen oder angetippt haben.</p>
+      {isLoading ? <p className="text-sm text-muted-foreground">Lädt …</p> : error ? <p className="text-sm text-muted-foreground">Die Anzeigen-Zahlen konnten nicht geladen werden.</p> : !items.length ? <EmptyState title="Noch keine Anzeigen" description="Sobald du im Ads Manager eine Anzeige schaltest, erscheinen hier ihre Zahlen." /> : (
         <div className="overflow-x-auto rounded-xl border border-border/70">
           <table className="w-full min-w-[600px] text-sm">
-            <thead className="text-left text-xs text-muted-foreground"><tr className="border-b border-border"><th className="px-4 py-3 font-medium">Anzeige</th><th className="px-4 py-3 font-medium">Status</th><th className="px-4 py-3 text-right font-medium">Impressionen</th><th className="px-4 py-3 text-right font-medium">Klicks</th><th className="px-4 py-3 text-right font-medium">Klickrate</th><th className="px-4 py-3 text-right font-medium">Einlösungen</th></tr></thead>
-            <tbody>{items.map((ad) => <tr key={ad.ad_id} className="border-b border-border/50 last:border-0"><td className="px-4 py-3">{ad.title}</td><td className="px-4 py-3 text-muted-foreground">{ad.status === 'active' ? 'Aktiv' : ad.status === 'paused' ? 'Pausiert' : 'Entwurf'}</td><td className="px-4 py-3 text-right">—</td><td className="px-4 py-3 text-right">—</td><td className="px-4 py-3 text-right">—</td><td className="px-4 py-3 text-right">—</td></tr>)}</tbody>
+            <thead className="text-left text-xs text-muted-foreground"><tr className="border-b border-border"><th className="px-4 py-3 font-medium">Anzeige</th><th className="px-4 py-3 font-medium">Status</th><th className="px-4 py-3 text-right font-medium">Einblendungen</th><th className="px-4 py-3 text-right font-medium">Erreichte Gäste</th><th className="px-4 py-3 text-right font-medium">Klicks</th><th className="px-4 py-3 text-right font-medium">Klickrate</th></tr></thead>
+            <tbody>{items.map((ad) => <tr key={ad.ad_id} className="border-b border-border/50 last:border-0"><td className="px-4 py-3">{ad.title}</td><td className="px-4 py-3 text-muted-foreground">{status(ad)}</td><td className="px-4 py-3 text-right">{ad.impressions.toLocaleString('de-DE')}</td><td className="px-4 py-3 text-right">{ad.reach.toLocaleString('de-DE')}</td><td className="px-4 py-3 text-right">{ad.clicks.toLocaleString('de-DE')}</td><td className="px-4 py-3 text-right">{ad.click_rate === null ? '—' : `${ad.click_rate.toLocaleString('de-DE')} %`}</td></tr>)}</tbody>
           </table>
         </div>
       )}

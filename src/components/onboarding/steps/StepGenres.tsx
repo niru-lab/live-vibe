@@ -1,6 +1,6 @@
 import StaggeredChips from '../StaggeredChips';
 
-const GENRES = [
+export const GENRES = [
   'Hip-Hop','House','Techno','R&B','Pop','Afrobeats','Drum & Bass','Reggaeton',
   'Indie','Latin','Amapiano','Trap','Dancehall','Deep House','Tech House',
   'Minimal','Trance','Hardstyle','EDM','Disco','Funk','Soul','Jazz','Rock',

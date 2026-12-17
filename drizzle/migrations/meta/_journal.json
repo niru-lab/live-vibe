@@ -169,6 +169,20 @@
       "when": 1797531436937,
       "tag": "0023_party_persona_live_dashboard",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1797544501593,
+      "tag": "0024_feed_ads_weighting",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1797544771754,
+      "tag": "0025_feed_ads_private_tables",
+      "breakpoints": true
     }
   ]
 }

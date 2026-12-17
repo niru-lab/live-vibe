@@ -1,6 +1,6 @@
 import StaggeredChips from '../StaggeredChips';
 
-const DRINKS = [
+export const DRINKS = [
   { emoji: '🍺', label: 'Bier' },
   { emoji: '🍷', label: 'Wein' },
   { emoji: '🍹', label: 'Cocktails' },

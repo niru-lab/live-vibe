@@ -23,6 +23,7 @@ import { PostDetailDialog } from '@/components/feed/PostDetailDialog';
 import { SendMessageDialog } from '@/components/messaging/SendMessageDialog';
 import { useAnalyticsConsent } from '@/hooks/useAnalyticsConsent';
 import { track } from '@/lib/analytics';
+import { recordAdInterest } from '@/hooks/useFeedAds';
 
 export default function UserProfile() {
   const { username } = useParams<{ username: string }>();
@@ -68,6 +69,10 @@ export default function UserProfile() {
     if (!ownerVenue?.id || !analyticsConsent || !myProfile?.id || myProfile.id === profile?.id) return;
     track('venue_profile_viewed', { venueId: ownerVenue.id, surface: 'venue_profile' });
   }, [ownerVenue?.id, analyticsConsent, myProfile?.id, profile?.id]);
+  // Interest in this venue for its ads; kept server-side only for guests who agreed to marketing.
+  useEffect(() => {
+    if (ownerVenue?.id && myProfile?.id && myProfile.id !== profile?.id) recordAdInterest(ownerVenue.id);
+  }, [ownerVenue?.id, myProfile?.id, profile?.id]);
   const toggleFollow = useToggleFollow();
   const { isBlocked, ready: blockReady } = useIsBlockedEitherWay(profile?.id);
 

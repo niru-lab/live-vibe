@@ -4,6 +4,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useProfile } from '@/hooks/useProfile';
 import { getStripeEnvironment, paymentsEnvironmentOrNull } from '@/lib/stripe';
 import { planFromSubscription, type BusinessPlan } from '@/lib/businessPlans';
+import type { AdReach } from '@/lib/feedAds';
 
 export interface BusinessSubscription {
   price_id: string;
@@ -24,7 +25,7 @@ export const useBusiness = () => {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('venues')
-        .select('id, name')
+        .select('id, name, city, verification_status')
         .eq('owner_profile_id', profile!.id)
         .order('created_at', { ascending: true })
         .limit(1);
@@ -118,9 +119,14 @@ export interface VenueAd {
   ends_at: string | null;
   status: 'draft' | 'active' | 'paused';
   created_at: string;
+  reach: AdReach;
+  genres: string[];
+  drinks: string[];
+  is_alcohol: boolean;
+  event_id: string | null;
 }
 
-const AD_COLUMNS = 'id, venue_id, title, body, target_city, starts_at, ends_at, status, created_at';
+const AD_COLUMNS = 'id, venue_id, title, body, target_city, starts_at, ends_at, status, created_at, reach, genres, drinks, is_alcohol, event_id';
 
 export const useVenueAds = (venueId: string | undefined) =>
   useQuery({
@@ -143,10 +149,33 @@ export interface NewAd {
   venue_id: string;
   title: string;
   body: string | null;
-  target_city: string | null;
   starts_at: string;
   ends_at: string | null;
+  reach: AdReach;
+  genres: string[];
+  drinks: string[];
+  event_id: string | null;
 }
+
+/** Upcoming events of the venue that an ad can promote. */
+export const useVenueAdEvents = (venueId: string | undefined, ownerProfileId: string | undefined) =>
+  useQuery({
+    queryKey: ['venue-ad-events', venueId, ownerProfileId],
+    enabled: !!venueId && !!ownerProfileId,
+    queryFn: async (): Promise<{ id: string; name: string; starts_at: string }[]> => {
+      const { data, error } = await supabase
+        .from('events')
+        .select('id, name, starts_at')
+        .or(`venue_id.eq.${venueId},creator_id.eq.${ownerProfileId}`)
+        .is('deleted_at', null)
+        .gte('starts_at', new Date().toISOString())
+        .order('starts_at', { ascending: true })
+        .order('id', { ascending: true })
+        .limit(50);
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
 
 export const useCreateAd = () => {
   const qc = useQueryClient();

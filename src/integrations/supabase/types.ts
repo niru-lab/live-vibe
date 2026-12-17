@@ -14,6 +14,154 @@ export type Database = {
   }
   public: {
     Tables: {
+      ad_dismissals: {
+        Row: {
+          ad_id: string
+          created_at: string
+          profile_id: string
+          venue_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          ad_id: string
+          created_at?: string
+          profile_id: string
+          venue_id: string
+        }
+        Update: {
+          ad_id?: string
+          created_at?: string
+          profile_id?: string
+          venue_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ad_dismissals_ad_id_fkey"
+            columns: ["ad_id"]
+            isOneToOne: false
+            referencedRelation: "venue_ads"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ad_dismissals_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ad_dismissals_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "public_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ad_dismissals_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      ad_impressions: {
+        Row: {
+          ad_id: string
+          clicks: number
+          day: string
+          profile_id: string
+          shown: number
+        }
+        ComputedFields: never
+        Insert: {
+          ad_id: string
+          clicks?: number
+          day?: string
+          profile_id: string
+          shown?: number
+        }
+        Update: {
+          ad_id?: string
+          clicks?: number
+          day?: string
+          profile_id?: string
+          shown?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ad_impressions_ad_id_fkey"
+            columns: ["ad_id"]
+            isOneToOne: false
+            referencedRelation: "venue_ads"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ad_impressions_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ad_impressions_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "public_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      ad_interest_signals: {
+        Row: {
+          day: string
+          id: number
+          kind: string
+          profile_id: string
+          term: string | null
+          venue_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          day?: string
+          id?: never
+          kind: string
+          profile_id: string
+          term?: string | null
+          venue_id?: string | null
+        }
+        Update: {
+          day?: string
+          id?: never
+          kind?: string
+          profile_id?: string
+          term?: string | null
+          venue_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ad_interest_signals_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ad_interest_signals_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "public_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ad_interest_signals_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       analytics_events: {
         Row: {
           created_at: string
@@ -2896,8 +3044,13 @@ export type Database = {
           body: string | null
           created_at: string
           created_by: string
+          drinks: string[]
           ends_at: string | null
+          event_id: string | null
+          genres: string[]
           id: string
+          is_alcohol: boolean
+          reach: string
           starts_at: string
           status: string
           target_city: string | null
@@ -2910,8 +3063,13 @@ export type Database = {
           body?: string | null
           created_at?: string
           created_by?: string
+          drinks?: string[]
           ends_at?: string | null
+          event_id?: string | null
+          genres?: string[]
           id?: string
+          is_alcohol?: boolean
+          reach?: string
           starts_at?: string
           status?: string
           target_city?: string | null
@@ -2923,8 +3081,13 @@ export type Database = {
           body?: string | null
           created_at?: string
           created_by?: string
+          drinks?: string[]
           ends_at?: string | null
+          event_id?: string | null
+          genres?: string[]
           id?: string
+          is_alcohol?: boolean
+          reach?: string
           starts_at?: string
           status?: string
           target_city?: string | null
@@ -2933,6 +3096,13 @@ export type Database = {
           venue_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "venue_ads_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "venue_ads_venue_id_fkey"
             columns: ["venue_id"]
@@ -3503,6 +3673,19 @@ export type Database = {
           venue_name: string
         }[]
       }
+      ad_candidates: {
+        Args: { _profile_id: string }
+        Returns: {
+          ad_id: string
+          parts: Json
+          personalized: boolean
+          score: number
+          venue_id: string
+        }[]
+      }
+      ad_decay: { Args: { _day: string }; Returns: number }
+      ad_marketing_consent: { Args: { _user_id: string }; Returns: boolean }
+      ad_signal_allowed: { Args: { _profile_id: string }; Returns: boolean }
       add_points: {
         Args: {
           p_delta: number
@@ -3729,6 +3912,7 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
+      dismiss_ad: { Args: { _ad_id: string }; Returns: undefined }
       dm_allowed: {
         Args: { _recipient: string; _sender: string }
         Returns: boolean
@@ -3756,6 +3940,19 @@ export type Database = {
       event_visible_attendees: {
         Args: { _event_id: string }
         Returns: string[]
+      }
+      feed_ads: {
+        Args: { _limit?: number }
+        Returns: {
+          ad_id: string
+          body: string
+          event_id: string
+          title: string
+          venue_city: string
+          venue_id: string
+          venue_logo: string
+          venue_name: string
+        }[]
       }
       feed_live_deals: {
         Args: Record<PropertyKey, never>
@@ -3924,6 +4121,10 @@ export type Database = {
           read_ct: number
         }[]
       }
+      record_ad_click: { Args: { _ad_id: string }; Returns: undefined }
+      record_ad_impression: { Args: { _ad_id: string }; Returns: undefined }
+      record_ad_interest: { Args: { _venue_id: string }; Returns: undefined }
+      record_ad_search: { Args: { _term: string }; Returns: undefined }
       redeem_deal: {
         Args: { _code: string; _venue_id: string }
         Returns: {
@@ -4003,6 +4204,7 @@ export type Database = {
           username: string
         }[]
       }
+      venue_ad_report: { Args: { _venue_id: string }; Returns: Json }
       venue_analytics_overview: {
         Args: { _since?: string }
         Returns: {

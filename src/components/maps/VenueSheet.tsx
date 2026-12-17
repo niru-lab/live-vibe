@@ -14,6 +14,7 @@ import { EventPostCta } from '@/components/social/EventPostCta';
 import { LiveOfferList } from '@/components/offers/LiveOfferCard';
 import { useVenueLiveOffers } from '@/hooks/useVenueOffers';
 import { MapPin, ArrowRight, Image as ImageIcon } from 'lucide-react';
+import { recordAdInterest } from '@/hooks/useFeedAds';
 
 export interface SheetVenue {
   id: string;
@@ -81,6 +82,7 @@ export const VenueSheet = ({ venue, open, onOpenChange }: VenueSheetProps) => {
   useEffect(() => {
     if (!open || !venue) return;
     track('venue_marker_opened', { venueId: venue.id, surface: 'map' });
+    recordAdInterest(venue.id);
   }, [open, venue?.id]);
 
   useEffect(() => {

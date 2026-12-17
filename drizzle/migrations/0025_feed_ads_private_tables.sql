@@ -1,0 +1,1 @@
+REVOKE ALL ON public.ad_interest_signals, public.ad_impressions, public.ad_dismissals FROM PUBLIC, anon, authenticated;
