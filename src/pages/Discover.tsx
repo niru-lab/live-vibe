@@ -4,7 +4,7 @@ import { AppLayout } from '@/components/layout/AppLayout';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { MagnifyingGlass, Microphone, Camera, Compass, ArrowsClockwise } from '@phosphor-icons/react';
+import { MagnifyingGlass, Compass, ArrowsClockwise } from '@phosphor-icons/react';
 import { FeyrnLogo } from '@/components/brand/FeyrnLogo';
 import { DiscoverFilters } from '@/components/discover/DiscoverFilters';
 import { RoomzSheet } from '@/components/discover/RoomzSheet';
@@ -85,15 +85,7 @@ export default function Discover() {
             <div className="flex gap-2">
               <div className="relative flex-1">
                 <MagnifyingGlass weight="thin" className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                <Input data-testid="map-search-input" placeholder="Stuttgart | Techno | Heute..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="pl-10 pr-20 glass-pill border-0 h-11 text-foreground placeholder:text-muted-foreground" />
-                <div className="absolute right-2 top-1/2 -translate-y-1/2 flex gap-1">
-                  <Button variant="ghost" size="icon" className="h-7 w-7">
-                    <Microphone weight="thin" className="h-4 w-4 text-muted-foreground" />
-                  </Button>
-                  <Button variant="ghost" size="icon" className="h-7 w-7">
-                    <Camera weight="thin" className="h-4 w-4 text-muted-foreground" />
-                  </Button>
-                </div>
+                <Input data-testid="map-search-input" placeholder="Stuttgart | Techno | Heute..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="pl-10 pr-4 glass-pill border-0 h-11 text-foreground placeholder:text-muted-foreground" />
               </div>
             </div>
             <div className="flex items-center gap-2">

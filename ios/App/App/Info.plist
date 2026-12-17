@@ -68,6 +68,8 @@
 	<string>Feyrn zeigt dir Events und Venues in deiner Nähe.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Feyrn benötigt Zugriff auf deine Fotos, um Profilbilder und Posts hochzuladen.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Feyrn braucht dein Mikrofon nur, wenn du für einen Beitrag ein Video mit Ton aufnimmst.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Feyrn benötigt Zugriff auf deine Kamera, um Fotos für Posts und dein Profil aufzunehmen und Deal-QR-Codes von Gästen zu scannen.</string>
 	<key>CFBundleURLTypes</key>

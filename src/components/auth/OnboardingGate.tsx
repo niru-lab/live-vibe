@@ -12,6 +12,7 @@ const ALLOWED_PREFIXES = [
   '/onboarding',
   '/onboarding-venue',
   '/impressum',
+  '/support',
   '/datenschutz',
   '/agb',
   '/native-auth',

@@ -14,7 +14,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { Lock, SignOut, PencilSimple, Star, Shield, CaretLeft, Moon, Sun, Trash, FileText, Scales, ShieldCheck, Prohibit, Warning } from '@phosphor-icons/react';
+import { Lock, SignOut, PencilSimple, Star, Shield, CaretLeft, Moon, Sun, Trash, FileText, Scales, ShieldCheck, Prohibit, Warning, Lifebuoy } from '@phosphor-icons/react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTheme } from '@/components/ThemeProvider';
 import { EditProfileDialog } from './EditProfileDialog';
@@ -78,6 +78,7 @@ export const ProfileSettings = ({ open, onOpenChange, profile }: ProfileSettings
   ];
 
   const legalItems = [
+    { icon: Lifebuoy, label: 'Hilfe & Support', to: '/support' },
     { icon: FileText, label: 'Impressum', to: '/impressum' },
     { icon: Scales, label: 'AGB', to: '/agb' },
     { icon: ShieldCheck, label: 'Datenschutz', to: '/datenschutz' },

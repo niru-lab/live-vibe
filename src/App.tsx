@@ -50,6 +50,7 @@ import CreateRoom from "./pages/CreateRoom";
 import RoomDetail from "./pages/RoomDetail";
 import NotFound from "./pages/NotFound";
 import Impressum from "./pages/legal/Impressum";
+import Support from "./pages/legal/Support";
 import Datenschutz from "./pages/legal/Datenschutz";
 import AGB from "./pages/legal/AGB";
 import Community from "./pages/legal/Community";
@@ -113,6 +114,7 @@ const App = () => (
                   <Route path="/reset-password" element={<ResetPassword />} />
                   <Route path="/auth/callback" element={<AuthCallback />} />
                   <Route path="/impressum" element={<Impressum />} />
+                  <Route path="/support" element={<Support />} />
                   <Route path="/datenschutz" element={<Datenschutz />} />
                   <Route path="/agb" element={<AGB />} />
                   <Route path="/community" element={<Community />} />

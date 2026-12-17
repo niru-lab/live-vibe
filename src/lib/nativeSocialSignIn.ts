@@ -14,5 +14,6 @@ export const startNativeSocialSignIn = async (provider: SocialProvider): Promise
   rememberVerifier(verifier);
   const { Browser } = await import('@capacitor/browser');
   const url = `${getSiteUrl()}${NATIVE_AUTH_PATH}?provider=${provider}&challenge=${challenge}`;
-  await Browser.open({ url, presentationStyle: 'popover' });
+  // 'fullscreen', not 'popover': on iPad a popover needs an anchor view and the sheet fails to open.
+  await Browser.open({ url, presentationStyle: 'fullscreen' });
 };
