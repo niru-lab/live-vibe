@@ -37,7 +37,7 @@ export default function Welcome() {
         <div className="pointer-events-none absolute inset-x-[8%] top-0 h-px bg-gradient-to-r from-transparent via-primary/70 to-transparent" />
         <div className="pointer-events-none absolute bottom-0 left-1/2 h-px w-2/3 -translate-x-1/2 bg-gradient-to-r from-transparent via-primary/40 to-transparent" />
 
-        <header className="relative z-10 flex items-center justify-between border-b border-border/50 px-5 py-4 sm:px-8 sm:py-5">
+        <header className="relative z-10 flex items-center justify-between border-b border-border/50 px-5 py-4 sm:px-8 sm:py-5" style={{ paddingTop: 'calc(env(safe-area-inset-top) + 16px)' }}>
           <div className="flex items-center gap-2.5">
             <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-primary/35 bg-primary/10 shadow-[0_0_24px_hsl(var(--primary)/0.24)]">
               <img src="/icon-192.png" alt="" className="h-7 w-7 rounded-md" />

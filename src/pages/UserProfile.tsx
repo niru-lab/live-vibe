@@ -127,7 +127,7 @@ export default function UserProfile() {
     <AppLayout>
       <div className="fixed inset-0 -z-10 bg-background" />
       <div className="min-h-screen" data-testid="profile-container">
-        <header className="flex items-center justify-between px-4 py-4">
+        <header className="flex items-center justify-between px-4 py-4" style={{ paddingTop: 'calc(env(safe-area-inset-top) + 16px)' }}>
           <Button variant="ghost" size="icon" className="h-9 w-9 rounded-full glass-pill" onClick={() => navigate(-1)}>
             <ArrowLeft weight="bold" className="h-4 w-4 text-foreground" />
           </Button>

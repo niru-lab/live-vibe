@@ -68,7 +68,7 @@ export default function BusinessLayout() {
   return (
     <div className="dark min-h-[100dvh] bg-background text-foreground">
       <PaymentTestModeBanner />
-      <header className="border-b border-border/50">
+      <header className="border-b border-border/50" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
         <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-3 sm:px-6">
           <BusinessBrand />
           {venue && (

@@ -7,7 +7,7 @@ import { FeyrnLogo } from '@/components/brand/FeyrnLogo';
 export default function BusinessUnderConstruction() {
   return (
     <div className="dark flex min-h-[100dvh] flex-col bg-background text-foreground">
-      <header className="border-b border-border/50">
+      <header className="border-b border-border/50" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
         <div className="mx-auto flex w-full max-w-6xl items-baseline gap-1.5 px-4 py-3 sm:px-6">
           <FeyrnLogo size="md" asLink={false} />
           <span className="text-sm font-medium text-muted-foreground">for Business</span>

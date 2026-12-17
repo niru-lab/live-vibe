@@ -201,7 +201,7 @@ export default function CreateEvent() {
   return (
     <AppLayout hideNav>
       <div className="flex h-screen flex-col">
-        <header className="sticky top-0 z-40 flex items-center justify-between border-b border-border/50 bg-background/80 p-3 backdrop-blur-xl">
+        <header className="sticky top-0 z-40 flex items-center justify-between border-b border-border/50 bg-background/80 p-3 backdrop-blur-xl" style={{ paddingTop: 'calc(env(safe-area-inset-top) + 12px)' }}>
           <div className="flex items-center gap-3"><Button variant="ghost" size="icon" onClick={() => window.history.length > 1 ? navigate(-1) : navigate('/events')}><ArrowLeft weight="thin" className="h-5 w-5" /></Button><h1 className="font-display text-lg font-bold">Neues Event</h1></div>
         </header>
         <Form {...form}>

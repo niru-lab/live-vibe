@@ -97,7 +97,7 @@ export default function Messages() {
   return (
     <AppLayout>
       <div className="fixed inset-0 bg-background -z-10" />
-      <header className="sticky top-0 z-40 bg-background/80 backdrop-blur-xl border-b border-border">
+      <header className="sticky top-0 z-40 bg-background/80 backdrop-blur-xl border-b border-border" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
         <div className="flex items-center justify-between p-4">
           <div className="flex items-center gap-2">
             <div className="flex h-8 w-8 items-center justify-center rounded-full bg-muted">

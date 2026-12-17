@@ -10,7 +10,7 @@ interface FeedHeaderProps {
 
 export const FeedHeader = ({ selectedCity, onCityChange }: FeedHeaderProps) => {
   return (
-    <header className="sticky top-0 z-40 border-b border-border bg-background/80 backdrop-blur-xl">
+    <header className="sticky top-0 z-40 border-b border-border bg-background/80 backdrop-blur-xl" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
       <div className="flex items-center gap-2 px-4 py-3">
         <div className="flex items-center gap-2 shrink-0">
           <div className="flex h-8 w-8 items-center justify-center rounded-full glass-pill">

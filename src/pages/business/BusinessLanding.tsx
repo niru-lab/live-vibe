@@ -17,7 +17,7 @@ export default function BusinessLanding() {
 
   return (
     <div className="dark min-h-[100dvh] bg-background text-foreground">
-      <header className="border-b border-border/50">
+      <header className="border-b border-border/50" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
         <div className="mx-auto flex w-full max-w-6xl items-center justify-between px-4 py-3 sm:px-6">
           <BusinessBrand />
           <Button size="sm" onClick={start} className="gap-2">

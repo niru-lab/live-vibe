@@ -27,7 +27,7 @@ export default function BlockedUsers() {
     <AppLayout>
       <div className="fixed inset-0 -z-10 bg-background" />
       <div className="min-h-screen">
-        <header className="sticky top-0 z-10 flex items-center gap-3 px-4 py-3 bg-background/85 backdrop-blur-md border-b border-white/[0.06]">
+        <header className="sticky top-0 z-10 flex items-center gap-3 px-4 py-3 bg-background/85 backdrop-blur-md border-b border-white/[0.06]" style={{ paddingTop: 'calc(env(safe-area-inset-top) + 12px)' }}>
           <Button
             variant="ghost"
             size="icon"

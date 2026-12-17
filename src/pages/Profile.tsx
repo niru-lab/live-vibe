@@ -61,7 +61,7 @@ export default function Profile() {
     <AppLayout>
       <div className="fixed inset-0 -z-10 bg-background" />
       <div className="min-h-screen">
-        <header className="flex items-center justify-between px-4 py-4">
+        <header className="flex items-center justify-between px-4 py-4" style={{ paddingTop: 'calc(env(safe-area-inset-top) + 16px)' }}>
           <Button
             variant="ghost"
             size="icon"

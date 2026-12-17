@@ -6,7 +6,7 @@ function LegalPage({ title, children }: { title: string; children: React.ReactNo
   const navigate = useNavigate();
   return (
     <div className="min-h-screen bg-background text-foreground">
-      <header className="sticky top-0 z-10 border-b border-border/50 bg-background/80 px-4 py-3 backdrop-blur">
+      <header className="sticky top-0 z-10 border-b border-border/50 bg-background/80 px-4 py-3 backdrop-blur" style={{ paddingTop: 'calc(env(safe-area-inset-top) + 12px)' }}>
         <Button
           variant="ghost"
           size="icon"

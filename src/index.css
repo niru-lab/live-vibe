@@ -539,3 +539,13 @@
 .rounded-3xl .rounded-3xl { border-radius: 1rem; }
 .rounded-2xl .rounded-2xl { border-radius: 0.75rem; }
 .rounded-3xl .rounded-2xl { border-radius: 1rem; }
+
+/* iOS zooms the whole WebView when a focused field's font is < 16px and stays zoomed
+   (content cut off on the right, sideways scrolling). Small inputs get 16px on iOS only. */
+@supports (-webkit-touch-callout: none) {
+  input, textarea, select { font-size: max(16px, 1em); }
+  input.text-xs, input.text-sm, textarea.text-xs, textarea.text-sm,
+  select.text-xs, select.text-sm, input.text-\[11px\], textarea.text-\[11px\] {
+    font-size: 16px;
+  }
+}
