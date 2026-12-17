@@ -3041,6 +3041,7 @@ export type Database = {
       }
       venue_ads: {
         Row: {
+          age_groups: string[]
           body: string | null
           created_at: string
           created_by: string
@@ -3053,13 +3054,16 @@ export type Database = {
           reach: string
           starts_at: string
           status: string
+          target_cities: string[]
           target_city: string | null
           title: string
           updated_at: string
           venue_id: string
+          venue_types: string[]
         }
         ComputedFields: never
         Insert: {
+          age_groups?: string[]
           body?: string | null
           created_at?: string
           created_by?: string
@@ -3072,12 +3076,15 @@ export type Database = {
           reach?: string
           starts_at?: string
           status?: string
+          target_cities?: string[]
           target_city?: string | null
           title: string
           updated_at?: string
           venue_id: string
+          venue_types?: string[]
         }
         Update: {
+          age_groups?: string[]
           body?: string | null
           created_at?: string
           created_by?: string
@@ -3090,10 +3097,12 @@ export type Database = {
           reach?: string
           starts_at?: string
           status?: string
+          target_cities?: string[]
           target_city?: string | null
           title?: string
           updated_at?: string
           venue_id?: string
+          venue_types?: string[]
         }
         Relationships: [
           {
@@ -3673,6 +3682,7 @@ export type Database = {
           venue_name: string
         }[]
       }
+      ad_age_group: { Args: { _age: number }; Returns: string }
       ad_candidates: {
         Args: { _profile_id: string }
         Returns: {

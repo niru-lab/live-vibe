@@ -64,6 +64,67 @@ BEGIN
   IF n <> 0 THEN RAISE EXCEPTION 'A regional ad must stay within about 100 km'; END IF;
   UPDATE public.venue_ads SET reach = 'germany' WHERE id = ad;
 
+  -- ===== Target audience =====
+  -- Chosen cities: an ad for Hamburg reaches the guest from Hamburg (and counts as near), one for Berlin does not.
+  UPDATE public.venue_ads SET reach = 'cities', target_cities = ARRAY['Hamburg'] WHERE id = ad;
+  SELECT c.score, c.parts INTO s, parts FROM public.ad_candidates(guest) c WHERE c.ad_id = ad;
+  IF s IS DISTINCT FROM 50 OR (parts->>'near')::int <> 10 THEN RAISE EXCEPTION 'A chosen city must reach its guests, got % %', s, parts; END IF;
+  UPDATE public.venue_ads SET target_cities = ARRAY['Berlin'] WHERE id = ad;
+  SELECT count(*) INTO n FROM public.ad_candidates(guest) c WHERE c.ad_id = ad;
+  IF n <> 0 THEN RAISE EXCEPTION 'An ad for Berlin must not reach Hamburg'; END IF;
+  blocked := false;
+  BEGIN UPDATE public.venue_ads SET target_cities = ARRAY['Atlantis'] WHERE id = ad;
+  EXCEPTION WHEN OTHERS THEN blocked := SQLERRM LIKE '%AD_CITY_UNKNOWN%'; END;
+  IF NOT blocked THEN RAISE EXCEPTION 'Only cities guests can pick may be targeted'; END IF;
+  blocked := false;
+  BEGIN UPDATE public.venue_ads SET target_cities = '{}' WHERE id = ad;
+  EXCEPTION WHEN OTHERS THEN blocked := SQLERRM LIKE '%AD_CITIES_REQUIRED%'; END;
+  IF NOT blocked THEN RAISE EXCEPTION 'Chosen cities need at least one city'; END IF;
+  blocked := false;
+  BEGIN UPDATE public.venue_ads SET age_groups = ARRAY['19'] WHERE id = ad;
+  EXCEPTION WHEN check_violation THEN blocked := true; END;
+  IF NOT blocked THEN RAISE EXCEPTION 'Only the fixed age groups may be stored'; END IF;
+  blocked := false;
+  BEGIN UPDATE public.venue_ads SET venue_types = ARRAY['Kneipe'] WHERE id = ad;
+  EXCEPTION WHEN check_violation THEN blocked := true; END;
+  IF NOT blocked THEN RAISE EXCEPTION 'Only the sign-up venue types may be stored'; END IF;
+
+  -- A guest who reaches 40 points without music or drinks: three days of interest 20 + chosen city 10
+  -- + follows the venue 5 + a friend follows it 5.
+  UPDATE public.venue_ads SET target_cities = ARRAY['Hamburg'], genres = '{}', drinks = '{}' WHERE id = ad;
+  INSERT INTO public.ad_interest_signals (profile_id, kind, venue_id, day) VALUES (guest, 'venue_view', venue, current_date - 2);
+  INSERT INTO public.follows (follower_id, following_id) VALUES (guest, owner_profile), (guest, friend);
+  INSERT INTO public.follows (follower_id, following_id) VALUES (friend, owner_profile) ON CONFLICT DO NOTHING;
+  SELECT c.score INTO s FROM public.ad_candidates(guest) c WHERE c.ad_id = ad;
+  IF s IS DISTINCT FROM 40 THEN RAISE EXCEPTION 'Fixture should reach 40 without interests, got %', s; END IF;
+
+  -- Age is a hard limit: a 19-year-old is in 18-21, not in 22-26.
+  UPDATE public.profiles SET birthdate = (current_date - interval '19 years')::date WHERE id = guest;
+  UPDATE public.venue_ads SET age_groups = ARRAY['22-26', '46+'] WHERE id = ad;
+  SELECT count(*) INTO n FROM public.ad_candidates(guest) c WHERE c.ad_id = ad;
+  IF n <> 0 THEN RAISE EXCEPTION 'A 19-year-old must not see an ad for 22-26 and 46+'; END IF;
+  UPDATE public.venue_ads SET age_groups = ARRAY['22-26', '18-21'] WHERE id = ad;
+  SELECT count(*) INTO n FROM public.ad_candidates(guest) c WHERE c.ad_id = ad;
+  IF n <> 1 THEN RAISE EXCEPTION 'A 19-year-old must see an ad for 18-21'; END IF;
+  UPDATE public.venue_ads SET age_groups = '{}' WHERE id = ad;
+  UPDATE public.profiles SET birthdate = DATE '2000-01-01' WHERE id = guest;
+
+  -- Music, drinks, where they go out: none matches -> not shown; one match is enough.
+  UPDATE public.venue_ads SET genres = ARRAY['Schlager'], drinks = ARRAY['Mate'], venue_types = ARRAY['Bar'] WHERE id = ad;
+  SELECT count(*) INTO n FROM public.ad_candidates(guest) c WHERE c.ad_id = ad;
+  IF n <> 0 THEN RAISE EXCEPTION 'A guest matching none of music, drinks and venue type must not see the ad'; END IF;
+  UPDATE public.user_preferences SET venue_types = ARRAY['Club', 'Bar'] WHERE user_id = guest_user;
+  SELECT c.score INTO s FROM public.ad_candidates(guest) c WHERE c.ad_id = ad;
+  IF s IS DISTINCT FROM 40 THEN RAISE EXCEPTION 'One matching audience value must be enough, got %', s; END IF;
+
+  -- Back to the plain Germany-wide Techno ad.
+  UPDATE public.user_preferences SET venue_types = '{}' WHERE user_id = guest_user;
+  DELETE FROM public.follows WHERE follower_id = guest;
+  DELETE FROM public.ad_interest_signals WHERE profile_id = guest AND day = current_date - 2;
+  UPDATE public.venue_ads SET reach = 'germany', genres = ARRAY['Techno'], drinks = ARRAY['Cocktails'], venue_types = '{}' WHERE id = ad;
+  SELECT target_cities INTO STRICT parts FROM (SELECT to_jsonb(target_cities) AS target_cities FROM public.venue_ads WHERE id = ad) t;
+  IF jsonb_array_length(parts) <> 0 THEN RAISE EXCEPTION 'Leaving chosen cities must clear them'; END IF;
+
   -- Interest fades: 8 to 14 days old counts half (15 -> 8), so 33 is below the threshold.
   UPDATE public.ad_interest_signals SET day = day - 9 WHERE profile_id = guest;
   SELECT count(*) INTO n FROM public.ad_candidates(guest) c WHERE c.ad_id = ad;
@@ -125,6 +186,10 @@ BEGIN
   SELECT count(*) INTO n FROM public.ad_interest_signals WHERE profile_id = guest;
   IF n <> 0 THEN RAISE EXCEPTION 'Without consent no interest may be stored and old signals must be wiped'; END IF;
   UPDATE public.profiles SET city = 'Stuttgart', cities = ARRAY['Stuttgart'] WHERE id = guest;
+  -- Age and interests are read only with consent: an ad with such an audience skips this guest.
+  SELECT count(*) INTO n FROM public.ad_candidates(guest) c WHERE c.ad_id = ad;
+  IF n <> 0 THEN RAISE EXCEPTION 'Without consent an ad with a music or drinks audience must not be shown'; END IF;
+  UPDATE public.venue_ads SET genres = '{}', drinks = '{}' WHERE id = ad;
   SELECT c.score, c.personalized, c.parts INTO s, flag, parts FROM public.ad_candidates(guest) c WHERE c.ad_id = ad;
   IF s IS DISTINCT FROM 10 OR flag OR parts ? 'music' THEN RAISE EXCEPTION 'Without consent only the city may count, got % %', s, parts; END IF;
 
@@ -148,6 +213,7 @@ BEGIN
   IF NOT blocked THEN RAISE EXCEPTION 'Guests must not read an ad report'; END IF;
 
   IF has_function_privilege('authenticated', 'public.ad_candidates(uuid)', 'EXECUTE')
+    OR has_function_privilege('authenticated', 'public.ad_age_group(integer)', 'EXECUTE')
     OR has_function_privilege('authenticated', 'public.ad_signal_allowed(uuid)', 'EXECUTE')
     OR has_function_privilege('anon', 'public.feed_ads(integer)', 'EXECUTE')
     OR has_function_privilege('anon', 'public.record_ad_search(text)', 'EXECUTE')
@@ -156,7 +222,7 @@ BEGIN
     OR has_table_privilege('authenticated', 'public.ad_dismissals', 'SELECT') THEN
     RAISE EXCEPTION 'Scores, signals and impressions must not be readable by app users';
   END IF;
-  INSERT INTO feed_ads_results VALUES ('PASS: threshold 40, distinct days, decay, reach, friends, adults-only alcohol, 2 per day, dismissal, approved venues, consent, private signals, Pro-only report');
+  INSERT INTO feed_ads_results VALUES ('PASS: threshold 40, distinct days, decay, reach, chosen cities, age groups, one-match audience, friends, adults-only alcohol, 2 per day, dismissal, approved venues, consent, private signals, Pro-only report');
 END;
 $$;
 SELECT result FROM feed_ads_results;

@@ -13,6 +13,7 @@ import StepDrink from './steps/StepDrink';
 import StepCity from './steps/StepCity';
 import StepInvite from './steps/StepInvite';
 import StepChoice, { StepConsents } from './steps/StepChoice';
+import { VENUE_TYPES } from '@/lib/onboardingChoices';
 
 interface Props {
   profileId: string;
@@ -43,7 +44,6 @@ const TOTAL = 13;
 const FREQUENCY = ['Selten', '1–2× im Monat', 'Jedes Wochenende', 'Mehrmals pro Woche'];
 const DAYS = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
 const BUDGET = ['bis 20 €', '20–50 €', '50–100 €', '100 €+'];
-const VENUE_TYPES = ['Club', 'Bar', 'Café', 'Festival'];
 
 const stepSchema: Record<number, z.ZodTypeAny> = {
   3: z.array(z.string()).min(1),

@@ -124,9 +124,12 @@ export interface VenueAd {
   drinks: string[];
   is_alcohol: boolean;
   event_id: string | null;
+  target_cities: string[];
+  age_groups: string[];
+  venue_types: string[];
 }
 
-const AD_COLUMNS = 'id, venue_id, title, body, target_city, starts_at, ends_at, status, created_at, reach, genres, drinks, is_alcohol, event_id';
+const AD_COLUMNS = 'id, venue_id, title, body, target_city, starts_at, ends_at, status, created_at, reach, genres, drinks, is_alcohol, event_id, target_cities, age_groups, venue_types';
 
 export const useVenueAds = (venueId: string | undefined) =>
   useQuery({
@@ -155,7 +158,22 @@ export interface NewAd {
   genres: string[];
   drinks: string[];
   event_id: string | null;
+  target_cities: string[];
+  age_groups: string[];
+  venue_types: string[];
 }
+
+/** Cities an ad can target: the same active cities guests pick from when they sign up. */
+export const useAdCities = () =>
+  useQuery({
+    queryKey: ['ad-cities'],
+    staleTime: 60 * 60 * 1000,
+    queryFn: async (): Promise<string[]> => {
+      const { data, error } = await supabase.from('cities').select('name').eq('is_active', true).order('name').limit(500);
+      if (error) throw error;
+      return (data ?? []).map((c) => String(c.name)).filter(Boolean);
+    },
+  });
 
 /** Upcoming events of the venue that an ad can promote. */
 export const useVenueAdEvents = (venueId: string | undefined, ownerProfileId: string | undefined) =>

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { AD_FEED_INTERVAL, interleaveAds, promotesAlcohol, type FeedAd } from '@/lib/feedAds';
+import { AD_AGE_GROUPS, AD_FEED_INTERVAL, AD_REACH_OPTIONS, adAgeGroup, adAudienceSummary, interleaveAds, promotesAlcohol, type FeedAd } from '@/lib/feedAds';
 
 const ad = (id: string): FeedAd => ({ ad_id: id, title: id, body: null, venue_id: `v-${id}`, venue_name: id, venue_logo: null, venue_city: null, event_id: null });
 const posts = (n: number) => Array.from({ length: n }, (_, i) => `p${i + 1}`);
@@ -24,5 +24,24 @@ describe('ads in the guest feed', () => {
     assert.equal(promotesAlcohol(['Alkoholfrei', 'Mate']), false);
     assert.equal(promotesAlcohol(['Mate', 'Gin Tonic']), true);
     assert.equal(promotesAlcohol([]), false);
+  });
+
+  it('offers the age groups 18–21, 22–26, 27–30, 31–35, 36–45 and 46+ and sorts every adult into exactly one', () => {
+    assert.deepEqual(AD_AGE_GROUPS.map((g) => g.label), ['18–21', '22–26', '27–30', '31–35', '36–45', '46+']);
+    const expected: [number, string | null][] = [
+      [17, null], [18, '18-21'], [21, '18-21'], [22, '22-26'], [26, '22-26'], [27, '27-30'], [30, '27-30'],
+      [31, '31-35'], [35, '31-35'], [36, '36-45'], [45, '36-45'], [46, '46+'], [80, '46+'],
+    ];
+    for (const [age, group] of expected) assert.equal(adAgeGroup(age), group, `age ${age}`);
+    assert.equal(adAgeGroup(null), null);
+  });
+
+  it('lets a venue pick its own city, chosen cities or all of Germany as the place', () => {
+    assert.deepEqual(AD_REACH_OPTIONS.map((o) => o.id), ['city', 'cities', 'germany']);
+    assert.equal(
+      adAudienceSummary({ reach: 'cities', target_cities: ['Berlin', 'Hamburg'], age_groups: ['22-26', '18-21'], genres: ['Techno'], drinks: [], venue_types: ['Club'] }),
+      'Berlin, Hamburg · 18–21, 22–26 Jahre · Techno · Club',
+    );
+    assert.equal(adAudienceSummary({ reach: 'germany', target_cities: [], age_groups: [], genres: [], drinks: [], venue_types: [] }), 'Deutschlandweit');
   });
 });

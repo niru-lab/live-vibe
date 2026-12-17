@@ -8,28 +8,31 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { useBusiness, useCreateAd, useDeleteAd, useSetAdStatus, useVenueAdEvents, useVenueAds, type VenueAd } from '@/hooks/useBusiness';
+import { useBusiness, useCreateAd, useDeleteAd, useAdCities, useSetAdStatus, useVenueAdEvents, useVenueAds, type VenueAd } from '@/hooks/useBusiness';
 import { useProfile } from '@/hooks/useProfile';
 import { GENRES } from '@/components/onboarding/steps/StepGenres';
 import { DRINKS } from '@/components/onboarding/steps/StepDrink';
-import { AD_MAX_TAGS, AD_REACH_OPTIONS, adReachLabel, promotesAlcohol, type AdReach } from '@/lib/feedAds';
+import { AD_AGE_GROUPS, AD_MAX_CITIES, AD_MAX_TAGS, AD_REACH_OPTIONS, adAudienceSummary, promotesAlcohol, type AdReach } from '@/lib/feedAds';
+import { VENUE_TYPES } from '@/lib/onboardingChoices';
 import { BUSINESS_PLANS, canActivateAd } from '@/lib/businessPlans';
 
 const STATUS_LABEL: Record<VenueAd['status'], string> = { draft: 'Entwurf', active: 'Aktiv', paused: 'Pausiert' };
 const today = () => new Date().toISOString().slice(0, 10);
-// Same words the guests pick when they sign up, so an ad's music and drinks can match their answers.
+// Every audience value is one of the fixed choices guests pick when they sign up, so it can match their answers.
 const DRINK_OPTIONS = DRINKS.map((d) => d.label).filter((label) => label !== 'Kommt drauf an');
 const NO_EVENT = 'none';
+const AGE_LABELS = AD_AGE_GROUPS.map((g) => g.label);
+const MIXED = 'Gemischt';
 
-function TagPicker({ label, options, selected, onChange }: { label: string; options: string[]; selected: string[]; onChange: (next: string[]) => void }) {
+function TagPicker({ label, options, selected, onChange, max = AD_MAX_TAGS, emptyOption }: { label: string; options: string[]; selected: string[]; onChange: (next: string[]) => void; max?: number; emptyOption?: string }) {
   const toggle = (option: string) => {
     if (selected.includes(option)) return onChange(selected.filter((s) => s !== option));
-    if (selected.length >= AD_MAX_TAGS) return void toast.error(`Du kannst höchstens ${AD_MAX_TAGS} auswählen.`);
+    if (selected.length >= max) return void toast.error(`Du kannst höchstens ${max} auswählen.`);
     onChange([...selected, option]);
   };
   return (
     <fieldset className="space-y-1.5">
-      <legend className="text-sm font-medium">{label} <span className="font-normal text-muted-foreground">({selected.length} von {AD_MAX_TAGS})</span></legend>
+      <legend className="text-sm font-medium">{label}{max < options.length && <span className="font-normal text-muted-foreground"> ({selected.length} von {max})</span>}</legend>
       <div className="flex max-h-40 flex-wrap gap-1.5 overflow-y-auto pt-1.5">
         {options.map((option) => {
           const on = selected.includes(option);
@@ -45,6 +48,16 @@ function TagPicker({ label, options, selected, onChange }: { label: string; opti
             </button>
           );
         })}
+        {emptyOption && (
+          <button
+            type="button"
+            aria-pressed={selected.length === 0}
+            onClick={() => onChange([])}
+            className={`rounded-full border px-2.5 py-1 text-xs transition-colors ${selected.length === 0 ? 'border-primary bg-primary/15 text-primary' : 'border-border text-muted-foreground hover:border-primary/50'}`}
+          >
+            {emptyOption}
+          </button>
+        )}
       </div>
     </fieldset>
   );
@@ -64,6 +77,10 @@ export default function BusinessAds() {
   const [reach, setReach] = useState<AdReach>('city');
   const [genres, setGenres] = useState<string[]>([]);
   const [drinks, setDrinks] = useState<string[]>([]);
+  const cities = useAdCities();
+  const [targetCities, setTargetCities] = useState<string[]>([]);
+  const [ageLabels, setAgeLabels] = useState<string[]>([]);
+  const [venueTypes, setVenueTypes] = useState<string[]>([]);
   const [eventId, setEventId] = useState(NO_EVENT);
   const [startsOn, setStartsOn] = useState(today());
   const [endsOn, setEndsOn] = useState('');
@@ -82,6 +99,7 @@ export default function BusinessAds() {
     const cleanTitle = title.trim();
     if (cleanTitle.length < 3) return toast.error('Der Titel braucht mindestens 3 Zeichen.');
     if (endsOn && endsOn <= startsOn) return toast.error('Das Ende muss nach dem Start liegen.');
+    if (reach === 'cities' && targetCities.length === 0) return toast.error('Wähl mindestens eine Stadt aus.');
     try {
       await createAd.mutateAsync({
         venue_id: venue.id,
@@ -93,8 +111,12 @@ export default function BusinessAds() {
         genres,
         drinks,
         event_id: eventId === NO_EVENT ? null : eventId,
+        target_cities: reach === 'cities' ? targetCities : [],
+        age_groups: AD_AGE_GROUPS.filter((g) => ageLabels.includes(g.label)).map((g) => g.id),
+        venue_types: venueTypes,
       });
       setTitle(''); setBody(''); setEndsOn(''); setReach('city'); setGenres([]); setDrinks([]); setEventId(NO_EVENT);
+      setTargetCities([]); setAgeLabels([]); setVenueTypes([]);
       toast.success('Anzeige als Entwurf gespeichert.');
     } catch {
       toast.error('Die Anzeige konnte nicht gespeichert werden.');
@@ -128,7 +150,7 @@ export default function BusinessAds() {
         {plan !== 'pro' && <Link to="/business/plans" className="ml-1 text-primary underline">Plan ändern</Link>}
       </p>
       <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-        Aktive Anzeigen erscheinen im Feed der Feyrn-App – bei Gästen, zu denen sie passen: nach Musik, Getränken, Nähe und Interesse an deiner Location.
+        Aktive Anzeigen erscheinen im Feed der Feyrn-App – nur bei Gästen aus deiner Zielgruppe, und dort zuerst bei denen, die sich am meisten für deine Location interessieren.
       </p>
       {venue && venue.verification_status !== 'approved' && (
         <p role="status" className="mt-3 max-w-2xl rounded-xl border border-primary/30 bg-primary/10 p-3 text-sm">
@@ -147,9 +169,13 @@ export default function BusinessAds() {
             <Label htmlFor="ad-body">Text</Label>
             <Textarea id="ad-body" value={body} onChange={(e) => setBody(e.target.value)} maxLength={200} rows={3} />
           </div>
+          <div className="border-t border-border pt-4">
+            <h3 className="font-display text-base font-bold">Zielgruppe</h3>
+            <p className="mt-1 text-xs text-muted-foreground">Wer soll die Anzeige sehen? Was du leer lässt, schließt niemanden aus.</p>
+          </div>
           <fieldset className="space-y-1.5">
-            <legend className="text-sm font-medium">Reichweite</legend>
-            <div className="grid gap-2 pt-1.5" role="radiogroup" aria-label="Reichweite">
+            <legend className="text-sm font-medium">Ort</legend>
+            <div className="grid gap-2 pt-1.5" role="radiogroup" aria-label="Ort">
               {AD_REACH_OPTIONS.map((option) => (
                 <button
                   key={option.id}
@@ -165,10 +191,24 @@ export default function BusinessAds() {
               ))}
             </div>
           </fieldset>
+          {reach === 'cities' && (
+            cities.error ? (
+              <p className="text-xs text-muted-foreground">Die Städte konnten nicht geladen werden.</p>
+            ) : (
+              <TagPicker label="Städte" options={cities.data ?? []} selected={targetCities} onChange={setTargetCities} max={AD_MAX_CITIES} />
+            )
+          )}
+          <TagPicker label="Alter" options={AGE_LABELS} selected={ageLabels} onChange={setAgeLabels} max={AGE_LABELS.length} />
           <TagPicker label="Musik" options={GENRES} selected={genres} onChange={setGenres} />
           <TagPicker label="Getränke" options={DRINK_OPTIONS} selected={drinks} onChange={setDrinks} />
           {promotesAlcohol(drinks) && (
-            <p className="text-xs text-muted-foreground">Diese Anzeige bewirbt Alkohol und wird nur Gästen ab 18 gezeigt.</p>
+            <p className="text-xs text-muted-foreground">Mit alkoholischen Getränken wird die Anzeige nur Gästen ab 18 gezeigt.</p>
+          )}
+          <TagPicker label="Feiert gerne in" options={VENUE_TYPES} selected={venueTypes} onChange={setVenueTypes} max={VENUE_TYPES.length} emptyOption={MIXED} />
+          {(ageLabels.length > 0 || genres.length > 0 || drinks.length > 0 || venueTypes.length > 0) && (
+            <p className="text-xs text-muted-foreground">
+              Alter und Vorlieben kennen wir nur von Gästen, die Angeboten zugestimmt haben – nur sie sehen diese Anzeige. Bei Musik, Getränken und Feier-Ort reicht ein Treffer.
+            </p>
           )}
           <div className="space-y-1.5">
             <Label htmlFor="ad-event">Beworbenes Event (optional)</Label>
@@ -214,12 +254,10 @@ export default function BusinessAds() {
                     {ad.body && <p className="mt-1 text-sm text-muted-foreground">{ad.body}</p>}
                     <p className="mt-2 text-xs text-muted-foreground">
                       {STATUS_LABEL[ad.status]}
-                      {` · ${adReachLabel(ad.reach)}`}{ad.is_alcohol ? ' · ab 18' : ''} · ab {new Date(ad.starts_at).toLocaleDateString('de-DE')}
+                      {ad.is_alcohol ? ' · ab 18' : ''} · ab {new Date(ad.starts_at).toLocaleDateString('de-DE')}
                       {ad.ends_at ? ` bis ${new Date(ad.ends_at).toLocaleDateString('de-DE')}` : ''}
                     </p>
-                    {(ad.genres.length > 0 || ad.drinks.length > 0) && (
-                      <p className="mt-1 text-xs text-muted-foreground">{[...ad.genres, ...ad.drinks].join(' · ')}</p>
-                    )}
+                    <p className="mt-1 text-xs text-muted-foreground">Zielgruppe: {adAudienceSummary(ad)}</p>
                   </div>
                   <div className="flex shrink-0 items-center gap-2">
                     <Switch

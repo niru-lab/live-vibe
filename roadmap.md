@@ -37,3 +37,7 @@
 - [x] Regeltests für das Punktesystem (zurückgerollt) und Browserprüfung; Feed-Anzeige nur mit simulierten Beiträgen und simulierter Anzeige geprüft.
 - [ ] Echte Anzeige im Feed prüfen — wartet auf eine freigegebene Location mit aktiver Anzeige und mindestens fünf Beiträge im Feed.
 - [ ] Zusatzbudget für mehr Reichweite — wartet auf die Preise des Inhabers.
+# Zielgruppe im Ads Manager (freigegeben 2026-12-17)
+- [x] Datenablage: Ort (eigene Stadt, gewählte Städte, Deutschlandweit), Altersgruppen, Musik, Getränke, Feier-Ort je Anzeige; Auswahl im Feed danach.
+- [x] Ads Manager: Abschnitt „Zielgruppe" mit den festen Werten der Anmeldefragen.
+- [x] Regeltests (zurückgerollt) und Browserprüfung im Ads Manager mit dem Pro-Testkonto.
