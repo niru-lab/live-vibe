@@ -4,7 +4,11 @@ import { AppLayout } from '@/components/layout/AppLayout';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { MagnifyingGlass, Compass, ArrowsClockwise } from '@phosphor-icons/react';
+import { MagnifyingGlass, Compass, ArrowsClockwise, Microphone, Camera } from '@phosphor-icons/react';
+import { useNavigate } from 'react-router-dom';
+import { toast } from 'sonner';
+import { useVoiceSearch } from '@/hooks/useVoiceSearch';
+import { setPendingPostMedia } from '@/lib/pendingPostMedia';
 import { FeyrnLogo } from '@/components/brand/FeyrnLogo';
 import { DiscoverFilters } from '@/components/discover/DiscoverFilters';
 import { RoomzSheet } from '@/components/discover/RoomzSheet';
@@ -35,6 +39,23 @@ const CITY_ALIASES: Record<string, string> = {
 export default function Discover() {
   const { data: profile } = useProfile();
   const [searchQuery, setSearchQuery] = useState('');
+  const navigate = useNavigate();
+  const cameraInput = useRef<HTMLInputElement>(null);
+  const voice = useVoiceSearch(
+    (text) => setSearchQuery(text),
+    (err) => toast.error(
+      err === 'denied' ? 'Mikrofon/Spracherkennung nicht erlaubt – du kannst das in den iPhone-Einstellungen bei Feyrn ändern.'
+        : err === 'unavailable' ? 'Sprachsuche ist auf diesem Gerät nicht verfügbar.'
+        : 'Sprachsuche hat nicht geklappt. Versuch es nochmal.'),
+  );
+  // Camera button: take a photo or video, then continue in "Beitrag erstellen" with it.
+  const onCameraCapture = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setPendingPostMedia(file);
+    navigate('/create');
+  };
   useAdSearchSignal(searchQuery);
   const [selectedCity, setSelectedCity] = useState<string | null>(null);
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
@@ -85,7 +106,21 @@ export default function Discover() {
             <div className="flex gap-2">
               <div className="relative flex-1">
                 <MagnifyingGlass weight="thin" className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                <Input data-testid="map-search-input" placeholder="Stuttgart | Techno | Heute..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="pl-10 pr-4 glass-pill border-0 h-11 text-foreground placeholder:text-muted-foreground" />
+                <Input data-testid="map-search-input" placeholder="Stuttgart | Techno | Heute..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="pl-10 pr-20 glass-pill border-0 h-11 text-foreground placeholder:text-muted-foreground" />
+                <div className="absolute right-2 top-1/2 -translate-y-1/2 flex gap-1">
+                  {voice.supported && (
+                    <Button type="button" variant="ghost" size="icon" aria-label={voice.listening ? 'Sprachsuche beenden' : 'Sprachsuche'}
+                      aria-pressed={voice.listening} data-testid="map-voice-search" onClick={() => void voice.toggle()}
+                      className={`h-7 w-7 ${voice.listening ? 'animate-pulse rounded-full bg-primary/20' : ''}`}>
+                      <Microphone weight={voice.listening ? 'fill' : 'thin'} className={`h-4 w-4 ${voice.listening ? 'text-primary' : 'text-muted-foreground'}`} />
+                    </Button>
+                  )}
+                  <Button type="button" variant="ghost" size="icon" aria-label="Foto oder Video aufnehmen und posten" data-testid="map-camera-post"
+                    className="h-7 w-7" onClick={() => cameraInput.current?.click()}>
+                    <Camera weight="thin" className="h-4 w-4 text-muted-foreground" />
+                  </Button>
+                  <input ref={cameraInput} type="file" accept="image/*,video/*" capture="environment" className="hidden" onChange={onCameraCapture} />
+                </div>
               </div>
             </div>
             <div className="flex items-center gap-2">

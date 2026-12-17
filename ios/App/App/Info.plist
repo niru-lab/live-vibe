@@ -69,7 +69,9 @@
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Feyrn benötigt Zugriff auf deine Fotos, um Profilbilder und Posts hochzuladen.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Feyrn braucht dein Mikrofon nur, wenn du für einen Beitrag ein Video mit Ton aufnimmst.</string>
+	<string>Feyrn nutzt dein Mikrofon für die Sprachsuche und wenn du für einen Beitrag ein Video mit Ton aufnimmst.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Feyrn wandelt deine Sprache in Suchtext um, damit du Events und Locations per Sprachsuche findest.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Feyrn benötigt Zugriff auf deine Kamera, um Fotos für Posts und dein Profil aufzunehmen und Deal-QR-Codes von Gästen zu scannen.</string>
 	<key>CFBundleURLTypes</key>

@@ -23,6 +23,7 @@ import { FirstActionShareModal } from '@/components/share/FirstActionShareModal'
 import { useAwardSocialCloud } from '@/hooks/useSocialCloud';
 import { track } from '@/lib/analytics';
 import { useLocationConsent } from '@/hooks/useLocationConsent';
+import { takePendingPostMedia } from '@/lib/pendingPostMedia';
 import { LocationPromptSheet } from '@/components/location/LocationPromptSheet';
 import { readPosition } from '@/lib/geo';
 import { ArrowLeft, Camera, VideoCamera, MapPin, Sparkle, Lightning, SpinnerGap, Clock, Tag, InstagramLogo, UserPlus, X, CaretDown } from '@phosphor-icons/react';
@@ -157,6 +158,12 @@ export default function CreatePost() {
     }, 250);
     return () => { cancelled = true; clearTimeout(t); };
   }, [personQuery, taggedPerson, profile?.id]);
+
+  // Photo/video captured with the camera button in Discover.
+  useEffect(() => {
+    const file = takePendingPostMedia();
+    if (file) { setSelectedFile(file); setPreviewUrl(URL.createObjectURL(file)); }
+  }, []);
 
   const handleFileSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
