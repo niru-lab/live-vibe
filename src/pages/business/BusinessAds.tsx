@@ -149,7 +149,7 @@ export default function BusinessAds() {
           </div>
           <fieldset className="space-y-1.5">
             <legend className="text-sm font-medium">Reichweite</legend>
-            <div className="grid gap-2 pt-1.5 sm:grid-cols-3" role="radiogroup" aria-label="Reichweite">
+            <div className="grid gap-2 pt-1.5" role="radiogroup" aria-label="Reichweite">
               {AD_REACH_OPTIONS.map((option) => (
                 <button
                   key={option.id}
@@ -157,10 +157,10 @@ export default function BusinessAds() {
                   role="radio"
                   aria-checked={reach === option.id}
                   onClick={() => setReach(option.id)}
-                  className={`rounded-xl border p-2.5 text-left transition-colors ${reach === option.id ? 'border-primary bg-primary/15' : 'border-border hover:border-primary/50'}`}
+                  className={`flex items-baseline justify-between gap-3 rounded-xl border px-3 py-2 text-left transition-colors ${reach === option.id ? 'border-primary bg-primary/15' : 'border-border hover:border-primary/50'}`}
                 >
-                  <span className="block text-sm font-medium">{option.label}</span>
-                  <span className="block text-xs text-muted-foreground">{option.id === 'city' && venue?.city ? `Gäste aus ${venue.city}` : option.hint}</span>
+                  <span className="text-sm font-medium">{option.label}</span>
+                  <span className="text-right text-xs text-muted-foreground">{option.id === 'city' && venue?.city ? `Gäste aus ${venue.city}` : option.hint}</span>
                 </button>
               ))}
             </div>

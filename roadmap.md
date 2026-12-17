@@ -29,10 +29,11 @@
 - [x] App zählt Aufrufe von Venue-Profil und Events unsichtbar mit (vom Inhaber erlaubt), nur mit Analyse-Einwilligung.
 - [x] Regeltests, Zugriffstests und Browserprüfung für Persona und Live-Zahlen.
 # Anzeigen im App-Feed (freigegeben 2026-12-17)
-- [ ] Datenablage: Reichweite, Musik, Getränke, Event je Anzeige; Punktesystem; Einblendungen, Klicks, „Nicht interessiert".
-- [ ] Ads Manager: Reichweite, Musik, Getränke und Event wählbar.
-- [ ] App-Feed: Anzeige nach je fünf Beiträgen, als „Anzeige" gekennzeichnet, mit „Nicht interessiert".
-- [ ] App: Interesse an Locations und Suchen mitzählen (nur mit Werbe-Einwilligung).
-- [ ] Dashboard (Pro): echte Einblendungen und Klicks je Anzeige.
-- [ ] Regeltests für das Punktesystem und Browserprüfung.
+- [x] Datenablage: Reichweite, Musik, Getränke, Event je Anzeige; Punktesystem; Einblendungen, Klicks, „Nicht interessiert".
+- [x] Ads Manager: Reichweite, Musik, Getränke und Event wählbar.
+- [x] App-Feed: Anzeige nach je fünf Beiträgen, als „Anzeige" gekennzeichnet, mit „Nicht interessiert".
+- [x] App: Interesse an Locations und Suchen mitzählen (nur mit Werbe-Einwilligung).
+- [x] Dashboard (Pro): echte Einblendungen und Klicks je Anzeige.
+- [x] Regeltests für das Punktesystem (zurückgerollt) und Browserprüfung; Feed-Anzeige nur mit simulierten Beiträgen und simulierter Anzeige geprüft.
+- [ ] Echte Anzeige im Feed prüfen — wartet auf eine freigegebene Location mit aktiver Anzeige und mindestens fünf Beiträge im Feed.
 - [ ] Zusatzbudget für mehr Reichweite — wartet auf die Preise des Inhabers.
