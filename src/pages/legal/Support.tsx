@@ -6,7 +6,7 @@ import { ArrowLeft, EnvelopeSimple } from '@phosphor-icons/react';
 const FAQ: { q: string; a: string }[] = [
   { q: 'Wie melde ich mich an?', a: 'Mit E-Mail und Passwort, mit Apple oder mit Google. Beim ersten Start beantwortest du ein paar kurze Fragen zu deinem Ausgeh-Geschmack.' },
   { q: 'Wo finde ich Deals?', a: 'Auf dem Profil einer Location im Reiter „Deals“ und als Live-Deals im Feed. Mit „Aktivieren“ landet der QR-Code in deinem Wallet; an der Bar wird er gescannt.' },
-  { q: 'Was sind Social-Cloud-Punkte?', a: 'Punkte für Aktivität in Feyrn, z. B. für Beiträge und Bewertungen. Du siehst sie oben in deinem Profil (SC).' },
+  { q: 'Was sind Social-Cloud-Punkte?', a: 'Punkte für Aktivität in Feyrn, z. B. für Beiträge und Bewertungen. Du siehst sie oben in deinem Profil unter deinem Namen.' },
   { q: 'Wofür braucht Feyrn meinen Standort?', a: 'Nur während du die App nutzt, um Events und Locations in deiner Nähe zu zeigen. Ohne Standort funktioniert die App ebenfalls; du kannst ihn jederzeit unter Profil → Einstellungen → Privacy-Einstellungen → „Standort nutzen“ ändern.' },
   { q: 'Wie lösche ich mein Konto?', a: 'In der App unter Profil → Einstellungen → „Konto & Daten löschen“, oder per E-Mail an uns.' },
   { q: 'Wie melde ich unangemessene Inhalte?', a: 'Über „Melden“ an Beitrag, Profil, Kommentar, Nachricht oder Bewertung. Unser Team prüft jede Meldung.' },

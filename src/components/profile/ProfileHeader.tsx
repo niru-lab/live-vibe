@@ -57,20 +57,21 @@ export const ProfileHeader = ({ profile, isLoading, followersCount, followingCou
               {isLoading ? <Skeleton className="mt-3 h-5 w-32" /> : (
                 <div className="mt-3"><span className="text-sm font-medium text-muted-foreground">@{profile?.username}</span></div>
               )}
-              {!isLoading && badgeData && (profile?.show_badge_in_bio || profile?.show_sc_in_bio) && (
-                <button onClick={() => setAchievementsOpen(true)} className="mt-2 flex items-center gap-2 rounded-full glass-pill px-3 py-1.5">
-                  {profile?.show_badge_in_bio && (
-                    <span className="text-[11px] font-semibold text-foreground tracking-wide">{badgeData.name}</span>
+              {/* Own profile: Social-Cloud-Punkte are always visible here (the bio toggle only controls what others see). */}
+              {!isLoading && profile && (
+                <button onClick={() => setAchievementsOpen(true)} data-testid="profile-sc-points"
+                  aria-label={`${formatNumber(profile.social_cloud_points || 0)} Social-Cloud-Punkte – Details anzeigen`}
+                  className="mt-2 flex items-center gap-2 rounded-full glass-pill px-3 py-1.5">
+                  {badgeData && profile.show_badge_in_bio && (
+                    <>
+                      <span className="text-[11px] font-semibold text-foreground tracking-wide">{badgeData.name}</span>
+                      <span className="text-muted-foreground/60 text-[10px]">·</span>
+                    </>
                   )}
-                  {profile?.show_badge_in_bio && profile?.show_sc_in_bio && (
-                    <span className="text-muted-foreground/60 text-[10px]">·</span>
-                  )}
-                  {profile?.show_sc_in_bio && (
-                    <div className="flex items-center gap-1">
-                      <Cloud weight="fill" className="h-3 w-3 text-primary" />
-                      <span className="font-semibold text-[11px] text-foreground">{formatNumber(profile?.social_cloud_points || 0)} SC</span>
-                    </div>
-                  )}
+                  <div className="flex items-center gap-1">
+                    <Cloud weight="fill" className="h-3 w-3 text-primary" />
+                    <span className="font-semibold text-[11px] text-foreground">{formatNumber(profile.social_cloud_points || 0)} Social-Cloud-Punkte</span>
+                  </div>
                 </button>
               )}
               {!isLoading && profile?.bio && <p className="mt-3 text-xs max-w-xs leading-relaxed text-muted-foreground">{profile.bio}</p>}
