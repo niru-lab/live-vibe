@@ -1,3 +1,4 @@
+import { toast } from '@/hooks/use-toast';
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { MagnifyingGlass, X, Lock, GlobeHemisphereWest, Check, Plus, UsersThree } from '@phosphor-icons/react';
@@ -116,6 +117,7 @@ export const UserSearchBar = () => {
           queryClient.invalidateQueries({ queryKey: ['user-search'] });
           queryClient.invalidateQueries({ queryKey: ['posts'] });
         },
+        onError: () => toast({ variant: 'destructive', title: 'Das hat nicht geklappt', description: 'Bitte versuch es gleich nochmal.' }),
       },
     );
   };

@@ -74,20 +74,21 @@ export const useToggleFollow = () => {
     mutationFn: async ({ targetProfileId, isFollowing }: { targetProfileId: string; isFollowing: boolean }) => {
       if (!myProfile?.id) throw new Error('Not authenticated');
 
-      if (isFollowing) {
-        await supabase
-          .from('follows')
-          .delete()
-          .eq('follower_id', myProfile.id)
-          .eq('following_id', targetProfileId);
-      } else {
-        await supabase
-          .from('follows')
-          .insert({
-            follower_id: myProfile.id,
-            following_id: targetProfileId,
-          });
-      }
+      // Surface failures: a rejected follow must not look like it worked.
+      const { error } = isFollowing
+        ? await supabase
+            .from('follows')
+            .delete()
+            .eq('follower_id', myProfile.id)
+            .eq('following_id', targetProfileId)
+        : await supabase
+            .from('follows')
+            .insert({
+              follower_id: myProfile.id,
+              following_id: targetProfileId,
+            });
+      // 23505 = already following (double tap): treat as done.
+      if (error && error.code !== '23505') throw error;
     },
     onSuccess: (_, { targetProfileId }) => {
       queryClient.invalidateQueries({ queryKey: ['is-following', myProfile?.id, targetProfileId] });

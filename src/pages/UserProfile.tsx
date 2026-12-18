@@ -1,3 +1,4 @@
+import { toast } from '@/hooks/use-toast';
 import { BellButton } from '@/components/profile/BellButton';
 import { VenueDealsList } from '@/components/offers/VenueDealsList';
 import { VenueRatingBadge, VenueReviewsPanel } from '@/components/reviews/VenueRating';
@@ -81,7 +82,10 @@ export default function UserProfile() {
     if (!profile) return;
     toggleFollow.mutate(
       { targetProfileId: profile.id, isFollowing: !!isFollowing },
-      { onSuccess: () => queryClient.invalidateQueries({ queryKey: ['posts'] }) }
+      {
+        onSuccess: () => queryClient.invalidateQueries({ queryKey: ['posts'] }),
+        onError: () => toast({ variant: 'destructive', title: 'Das hat nicht geklappt', description: 'Bitte versuch es gleich nochmal.' }),
+      }
     );
   };
 

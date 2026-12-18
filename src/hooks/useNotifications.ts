@@ -62,17 +62,24 @@ export const useNotifications = () => {
       return (data || []) as NotificationRow[];
     },
     enabled: !!profileId,
+    // Safety net: the bell still catches up when the live connection drops.
+    refetchInterval: 30000,
   });
 
-  // Realtime
+  // Realtime — the bell and the drawer both use this hook, so each instance needs
+  // its own channel name; a shared name makes the second subscription fail.
   useEffect(() => {
     if (!profileId) return;
     const channel = supabase
-      .channel('notifications-' + profileId)
+      .channel(`notifications-${profileId}-${Math.random().toString(36).slice(2)}`)
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'notifications', filter: `recipient_id=eq.${profileId}` },
-        () => qc.invalidateQueries({ queryKey: ['notifications', profileId] })
+        () => {
+          qc.invalidateQueries({ queryKey: ['notifications', profileId] });
+          // A new follower also changes the follower count on the own profile.
+          qc.invalidateQueries({ queryKey: ['follow-stats'] });
+        }
       )
       .subscribe();
     return () => {

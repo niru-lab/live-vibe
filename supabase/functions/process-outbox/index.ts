@@ -170,16 +170,7 @@ async function handleLikeAdded(supabase: any, payload: any) {
       p_ref_id: post_id,
     });
 
-    // Notification
-    await supabase.from('notifications').insert({
-      recipient_id: post.author_id,
-      actor_id: user_id,
-      type: 'like',
-      ref_type: 'post',
-      ref_id: post_id,
-      title: 'Neuer Like',
-      body: 'Jemand hat deinen Post geliked',
-    });
+    // In-app notification comes from the database trigger (one per action, respects blocks).
   }
 }
 
@@ -201,15 +192,7 @@ async function handleCommentAdded(supabase: any, payload: any) {
       p_ref_id: post_id,
     });
 
-    await supabase.from('notifications').insert({
-      recipient_id: post.author_id,
-      actor_id: user_id,
-      type: 'comment',
-      ref_type: 'post',
-      ref_id: post_id,
-      title: 'Neuer Kommentar',
-      body: 'Jemand hat deinen Post kommentiert',
-    });
+    // In-app notification comes from the database trigger (one per action, respects blocks).
 
     // Push: only for direct, personal engagement on your own content.
     if (PUSH_TRIGGERS.comment_on_your_post) {
@@ -242,15 +225,7 @@ async function handleFollowAdded(supabase: any, payload: any) {
     p_ref_id: follower_id,
   });
 
-  await supabase.from('notifications').insert({
-    recipient_id: following_id,
-    actor_id: follower_id,
-    type: 'follow',
-    ref_type: 'profile',
-    ref_id: follower_id,
-    title: 'Neuer Follower',
-    body: 'Jemand folgt dir jetzt',
-  });
+  // In-app notification comes from the notify_on_follow trigger (one per follow, respects blocks).
 }
 
 async function handleRsvpChanged(supabase: any, payload: any) {
