@@ -6,6 +6,19 @@ import { useBusiness } from '@/hooks/useBusiness';
 import { BUSINESS_PLANS } from '@/lib/businessPlans';
 import { isNativeApp } from '@/lib/nativeSocialSignIn';
 import { PaymentTestModeBanner } from './PaymentTestModeBanner';
+import { ArrowLeft } from '@phosphor-icons/react';
+
+export function BusinessAppLink() {
+  const { user } = useAuth();
+  return (
+    <Button asChild variant="outline" size="sm" className="gap-2">
+      <Link to={user ? '/feed' : '/'}>
+        <ArrowLeft weight="bold" className="h-4 w-4" />
+        Zur Feyrn-App
+      </Link>
+    </Button>
+  );
+}
 
 export const BusinessBrand = () => (
   <Link to="/business" className="flex items-baseline gap-1.5" aria-label="feyrn for Business">
@@ -89,6 +102,7 @@ export default function BusinessLayout() {
             </nav>
           )}
           <div className="flex items-center gap-3 text-xs text-muted-foreground">
+            <BusinessAppLink />
             {venue && (
               <span className="hidden sm:inline">
                 {venue.name} · {BUSINESS_PLANS[plan].name}

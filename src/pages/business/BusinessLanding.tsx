@@ -2,7 +2,7 @@ import { Navigate, useNavigate } from 'react-router-dom';
 import { ArrowRight, Check } from '@phosphor-icons/react';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/contexts/AuthContext';
-import { BusinessBrand } from '@/components/business/BusinessLayout';
+import { BusinessAppLink, BusinessBrand } from '@/components/business/BusinessLayout';
 import { BUSINESS_PLANS, PLAN_ORDER, formatPlanPrice } from '@/lib/businessPlans';
 import { isNativeApp } from '@/lib/nativeSocialSignIn';
 
@@ -18,12 +18,15 @@ export default function BusinessLanding() {
   return (
     <div className="dark min-h-[100dvh] bg-background text-foreground">
       <header className="border-b border-border/50" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
-        <div className="mx-auto flex w-full max-w-6xl items-center justify-between px-4 py-3 sm:px-6">
+        <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <BusinessBrand />
+          <div className="flex flex-wrap items-center gap-2">
+          <BusinessAppLink />
           <Button size="sm" onClick={start} className="gap-2">
             {user ? 'Zum Dashboard' : 'Anmelden'}
             <ArrowRight weight="bold" className="h-4 w-4" />
           </Button>
+          </div>
         </div>
       </header>
 

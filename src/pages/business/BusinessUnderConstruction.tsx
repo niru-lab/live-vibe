@@ -2,15 +2,19 @@ import { Link } from 'react-router-dom';
 import { Wrench } from '@phosphor-icons/react';
 import { Button } from '@/components/ui/button';
 import { FeyrnLogo } from '@/components/brand/FeyrnLogo';
+import { BusinessAppLink } from '@/components/business/BusinessLayout';
 
 /** Shown instead of every /business page on the published site until launch. */
 export default function BusinessUnderConstruction() {
   return (
     <div className="dark flex min-h-[100dvh] flex-col bg-background text-foreground">
       <header className="border-b border-border/50" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
-        <div className="mx-auto flex w-full max-w-6xl items-baseline gap-1.5 px-4 py-3 sm:px-6">
+        <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+          <div className="flex items-baseline gap-1.5">
           <FeyrnLogo size="md" asLink={false} />
           <span className="text-sm font-medium text-muted-foreground">for Business</span>
+          </div>
+          <BusinessAppLink />
         </div>
       </header>
       <main className="mx-auto flex w-full max-w-xl flex-1 flex-col items-center justify-center px-4 py-16 text-center sm:px-6">
