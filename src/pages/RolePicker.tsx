@@ -43,7 +43,7 @@ export default function RolePicker() {
       toast({ variant: 'destructive', title: 'Fehler', description: error.message });
       return;
     }
-    navigate(role === 'venue_owner' ? '/onboarding-venue' : '/onboarding', { replace: true });
+    navigate(await resolvePostAuthRoute(user), { replace: true });
   };
 
   if (loading || checking) {

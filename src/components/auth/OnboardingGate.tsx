@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
+import { profileAuthDestination } from '@/lib/authDestination';
 
 const ALLOWED_PREFIXES = [
   '/auth',
@@ -29,8 +30,6 @@ export const OnboardingGate = () => {
     if (ALLOWED_PREFIXES.some((p) => location.pathname.startsWith(p))) return;
     if (checkedFor === user.id && location.pathname !== '/') return;
 
-    const VENUE_HOME = '/events';
-
     let cancelled = false;
     supabase
       .from('profiles')
@@ -40,19 +39,9 @@ export const OnboardingGate = () => {
       .then(({ data }) => {
         if (cancelled) return;
         setCheckedFor(user.id);
-        const role = data?.role as 'guest' | 'venue_owner' | null | undefined;
-        if (!data || !data.onboarding_complete) {
-          if (!role) {
-            navigate('/role', { replace: true });
-          } else {
-            navigate(role === 'venue_owner' ? '/onboarding-venue' : '/onboarding', { replace: true });
-          }
-        } else if (location.pathname === '/') {
-          if (role === 'venue_owner') {
-            navigate(VENUE_HOME, { replace: true });
-          } else {
-            navigate('/feed', { replace: true });
-          }
+        const destination = profileAuthDestination(data);
+        if (destination === '/role' || destination.startsWith('/onboarding') || location.pathname === '/') {
+          navigate(destination, { replace: true });
         }
       });
 

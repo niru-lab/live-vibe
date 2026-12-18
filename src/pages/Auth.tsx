@@ -17,6 +17,7 @@ import { isNativeApp, startNativeSocialSignIn } from '@/lib/nativeSocialSignIn';
 import { NATIVE_AUTH_EVENT } from '@/components/auth/NativeAuthBridge';
 import { z } from 'zod';
 import { resolvePostAuthRoute } from '@/lib/authRouting';
+import { authReturnDestination } from '@/lib/authDestination';
 
 const emailSchema = z.string().email('Bitte gib eine gültige E-Mail-Adresse ein');
 const passwordSchema = z.string().min(6, 'Passwort muss mindestens 6 Zeichen haben');
@@ -42,8 +43,7 @@ export default function Auth() {
     const redirect = new URLSearchParams(location.search).get('redirect');
     resolvePostAuthRoute(user)
       .then((route) => {
-        const done = route === '/feed' || route === '/events';
-        navigate(done && redirect?.startsWith('/') ? redirect : route, { replace: true });
+        navigate(authReturnDestination(route, redirect), { replace: true });
       })
       .catch(() => navigate('/role', { replace: true }));
   }, [user, navigate, location.search]);
@@ -164,6 +164,11 @@ export default function Auth() {
       </div>
 
       <div className="relative z-10 mb-8 text-center">
+        {new URLSearchParams(location.search).get('redirect')?.startsWith('/business') && (
+          <Button variant="link" onClick={() => navigate('/auth', { replace: true })}>
+            Zur Feyrn-App
+          </Button>
+        )}
         <div className="mb-4 flex items-center justify-center gap-2">
           <FeyrnLogo size="lg" asLink={false} />
         </div>

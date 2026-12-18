@@ -1,5 +1,6 @@
 import { supabase } from '@/integrations/supabase/client';
 import type { User } from '@supabase/supabase-js';
+import { profileAuthDestination } from './authDestination';
 
 export type ProfileRole = 'guest' | 'venue_owner' | null;
 
@@ -21,10 +22,5 @@ export const resolvePostAuthRoute = async (user: User): Promise<string> => {
     if (!profile) await sleep(400);
   }
 
-  const role = (profile?.role ?? null) as ProfileRole;
-  if (!profile || !role) return '/role';
-  if (!profile.onboarding_complete) {
-    return role === 'venue_owner' ? '/onboarding-venue' : '/onboarding';
-  }
-  return role === 'venue_owner' ? '/events' : '/feed';
+  return profileAuthDestination(profile);
 };
