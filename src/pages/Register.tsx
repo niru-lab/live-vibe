@@ -235,6 +235,16 @@ export default function Register() {
         <p className="mt-4 text-center text-xs" style={{ color: '#555' }}>
           Code per Mail oder SMS. Eintippen — fertig.
         </p>
+        {mode === 'login' && (
+          <button
+            type="button"
+            onClick={() => navigate('/auth')}
+            className="mx-auto mt-5 block text-sm font-medium"
+            style={{ color: '#9d97e8' }}
+          >
+            Lieber mit Passwort anmelden
+          </button>
+        )}
       </motion.div>
     </div>
   );

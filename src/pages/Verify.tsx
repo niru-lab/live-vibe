@@ -306,6 +306,16 @@ export default function Verify() {
                 : 'Noch keine Mail? Erneut senden'}
           </button>
         )}
+        {mode === 'login' && (
+          <button
+            type="button"
+            onClick={() => navigate('/auth', { replace: true })}
+            className="mt-5 text-sm font-medium"
+            style={{ color: '#9d97e8' }}
+          >
+            Lieber mit Passwort anmelden
+          </button>
+        )}
       </motion.div>
     </div>
   );
