@@ -26,7 +26,31 @@ import { useLocationConsent } from '@/hooks/useLocationConsent';
 import { takePendingPostMedia } from '@/lib/pendingPostMedia';
 import { LocationPromptSheet } from '@/components/location/LocationPromptSheet';
 import { readPosition } from '@/lib/geo';
-import { ArrowLeft, Camera, VideoCamera, MapPin, Sparkle, Lightning, SpinnerGap, Clock, Tag, InstagramLogo, UserPlus, X, CaretDown } from '@phosphor-icons/react';
+import { ArrowLeft, Camera, MapPin, Sparkle, Lightning, SpinnerGap, Clock, UserPlus, X, CaretDown, CaretRight, ImageSquare, PencilSimple, MusicNote, ArrowRight, Storefront } from '@phosphor-icons/react';
+
+type Step = 1 | 2 | 3;
+
+/** Collapsible list row used in step 3 (location, person, music). */
+const DetailRow = ({ icon, label, badge, open, onToggle, testId, children }: {
+  icon: React.ReactNode; label: string; badge?: string | null; open: boolean; onToggle: () => void; testId: string; children: React.ReactNode;
+}) => (
+  <div className="rounded-2xl border border-border/60 bg-card">
+    <button type="button" data-testid={testId} aria-expanded={open} onClick={onToggle} className="flex w-full items-center gap-3 px-4 py-3.5 text-left">
+      <span className="text-primary">{icon}</span>
+      <span className="flex-1 truncate text-sm font-medium text-foreground">{label}</span>
+      {badge && <span className="max-w-[45%] truncate rounded-full bg-primary/15 px-2 py-0.5 text-xs font-medium text-primary">{badge}</span>}
+      {open ? <CaretDown weight="bold" className="h-4 w-4 text-muted-foreground" /> : <CaretRight weight="bold" className="h-4 w-4 text-muted-foreground" />}
+    </button>
+    {open && <div className="space-y-3 border-t border-border/50 px-4 pb-4 pt-3">{children}</div>}
+  </div>
+);
+
+/** Full-width primary action in the thumb zone. */
+const PrimaryAction = ({ children, ...props }: React.ComponentProps<typeof Button>) => (
+  <Button {...props} className="h-12 w-full rounded-2xl text-base font-semibold text-white shadow-lg disabled:opacity-50" style={{ background: 'var(--color-accent-gradient)' }}>
+    {children}
+  </Button>
+);
 
 interface TaggedPerson {
   id: string;
@@ -71,7 +95,6 @@ export default function CreatePost() {
   const [selectedMusic, setSelectedMusic] = useState<MusicTrack | null>(null);
   const [is24hPost, setIs24hPost] = useState(false);
   const [selectedTag, setSelectedTag] = useState<SelectedTag | null>(null);
-  const [shareToInstagram, setShareToInstagram] = useState(false);
   const [locationError, setLocationError] = useState(false);
   const [taggedPerson, setTaggedPerson] = useState<TaggedPerson | null>(null);
   const [personQuery, setPersonQuery] = useState('');
@@ -79,6 +102,9 @@ export default function CreatePost() {
   const [personSearchOpen, setPersonSearchOpen] = useState(false);
   const [vibe, setVibe] = useState<VibeValue>({ crowd: null, mood: null, musicFit: null });
   const [postAsVenue, setPostAsVenue] = useState(false);
+  // Wizard: 1 = Kamera & Medien, 2 = Modus & Vibe, 3 = Details & Teilen. The first post skips step 2.
+  const [step, setStep] = useState<Step>(1);
+  const [openRow, setOpenRow] = useState<'location' | 'person' | 'music' | null>(null);
   const { data: myVenue } = useQuery({
     queryKey: ['my-venue-membership', user?.id],
     enabled: !!user,
@@ -162,13 +188,27 @@ export default function CreatePost() {
   // Photo/video captured with the camera button in Discover.
   useEffect(() => {
     const file = takePendingPostMedia();
-    if (file) { setSelectedFile(file); setPreviewUrl(URL.createObjectURL(file)); }
-  }, []);
+    if (file) { setSelectedFile(file); setPreviewUrl(URL.createObjectURL(file)); setStep(firstMode ? 3 : 2); }
+  }, [firstMode]);
 
   const handleFileSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
-    if (file) { setSelectedFile(file); const url = URL.createObjectURL(file); setPreviewUrl(url); }
+    event.target.value = '';
+    if (file) { setSelectedFile(file); const url = URL.createObjectURL(file); setPreviewUrl(url); setStep(simple ? 3 : 2); }
   };
+
+  const clearMedia = () => { setSelectedFile(null); setPreviewUrl(null); };
+  const nextFromMedia = () => setStep(simple ? 3 : 2);
+  const goBack = () => {
+    if (step === 3) { setStep(simple ? 1 : 2); return; }
+    if (step === 2) { setStep(1); return; }
+    if (window.history.length > 1) navigate(-1); else navigate('/');
+  };
+
+  // A Moment-X without location must show the error inside the (opened) location row.
+  useEffect(() => {
+    if (locationError) { setStep(3); setOpenRow('location'); }
+  }, [locationError]);
 
   // Location off + photo/video → explain "Vor Ort" first. Posting without location always works.
   const handleSubmit = () => {
@@ -282,208 +322,197 @@ export default function CreatePost() {
     finally { setIsUploading(false); }
   };
 
+  const stepTitle = step === 1 ? 'Neuer Post' : step === 2 ? 'Modus & Vibe' : 'Teilen';
+  const isVideo = selectedFile?.type.startsWith('video') ?? false;
+  const locationBadge = pickedLocation?.name || selectedTag?.name || location.trim() || null;
+  const toggleRow = (row: 'location' | 'person' | 'music') => setOpenRow((cur) => (cur === row ? null : row));
+
   return (
     <AppLayout hideNav>
-      <header className="sticky top-0 z-40 flex items-center justify-between border-b border-border/50 bg-background/80 p-4 backdrop-blur-xl" style={{ paddingTop: 'calc(env(safe-area-inset-top) + 16px)' }}>
-        <div className="flex items-center gap-4"><Button variant="ghost" size="icon" onClick={() => window.history.length > 1 ? navigate(-1) : navigate('/')}><ArrowLeft weight="thin" className="h-5 w-5" /></Button><h1 className="font-display text-xl font-bold">Neuer Post</h1></div>
-        <Button data-testid="post-submit-btn" onClick={handleSubmit} className="bg-gradient-to-r from-primary to-accent" disabled={isUploading}>
-          {isUploading ? (<><SpinnerGap weight="thin" className="mr-2 h-4 w-4 animate-spin" />Lädt...</>) : 'Teilen'}
-        </Button>
+      <div className="flex flex-col" style={{ minHeight: '100dvh' }}>
+      <header className="sticky top-0 z-40 border-b border-border/50 bg-background/80 px-4 pb-3 backdrop-blur-xl" style={{ paddingTop: 'calc(env(safe-area-inset-top) + 12px)' }}>
+        <div className="relative flex h-10 items-center justify-center">
+          <Button variant="ghost" size="icon" className="absolute left-0" aria-label="Zurück" data-testid="wizard-back" onClick={goBack}><ArrowLeft weight="bold" className="h-5 w-5" /></Button>
+          <h1 className="font-display text-lg font-bold" data-testid="wizard-title">{stepTitle}</h1>
+        </div>
+        <div className="mt-2 flex gap-1.5" aria-label={`Schritt ${step} von 3`}>
+          {[1, 2, 3].map((n) => (
+            <div key={n} className="h-1 flex-1 rounded-full bg-muted" style={n <= step ? { background: 'var(--color-accent-gradient)' } : undefined} />
+          ))}
+        </div>
       </header>
-      <div data-testid={isMomentX ? 'moment-x-composer' : 'post-composer'} className="p-4 space-y-6">
-        {firstMode && (
-          <div className="rounded-2xl border border-primary/30 bg-primary/5 p-4">
-            <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
-              <Sparkle weight="fill" className="h-4 w-4 text-primary" />Dein erster Post
-            </div>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Foto wählen, kurz beschreiben, teilen. Mehr brauchst du nicht.
-            </p>
-          </div>
-        )}
-        <VibeCheck value={vibe} onChange={setVibe} />
-        {myVenue && (
-          <div className="flex items-center justify-between rounded-xl border border-border/50 bg-card p-3">
-            <Label htmlFor="as-venue" className="text-sm">Als {myVenue.name} posten</Label>
-            <Switch id="as-venue" checked={postAsVenue} onCheckedChange={setPostAsVenue} />
-          </div>
-        )}
-        {!simple && (<>
-        <div className="flex items-center justify-between rounded-2xl border border-primary/30 bg-primary/5 p-4">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-primary to-accent"><Lightning weight="fill" className="h-5 w-5 text-primary-foreground" /></div>
-            <div><h3 className="font-semibold text-foreground">Moment-X</h3><p className="text-sm text-muted-foreground">Der beste Moment des Abends</p></div>
-          </div>
-          <Switch data-testid="moment-x-toggle" checked={isMomentX} onCheckedChange={(v) => { setIsMomentX(v); if (!v) setLocationError(false); }} />
-        </div>
-        <div className="flex items-center justify-between rounded-2xl border border-accent/30 bg-accent/5 p-4">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-accent to-orange-500"><Clock weight="fill" className="h-5 w-5 text-white" /></div>
-            <div><h3 className="font-semibold text-foreground">Nur 24 Stunden</h3><p className="text-sm text-muted-foreground">Post löscht sich automatisch</p></div>
-          </div>
-          <Switch checked={is24hPost} onCheckedChange={setIs24hPost} />
-        </div>
 
-        {/* Instagram Share Toggle */}
-        <div className="flex items-center justify-between rounded-2xl border border-pink-500/30 bg-pink-500/5 p-4">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-pink-500 via-purple-500 to-orange-400">
-              <InstagramLogo weight="fill" className="h-5 w-5 text-white" />
-            </div>
-            <div>
-              <h3 className="font-semibold text-foreground">Auf Instagram teilen</h3>
-              <p className="text-sm text-muted-foreground">Auch als Instagram Story posten</p>
-            </div>
-          </div>
-          <Switch checked={shareToInstagram} onCheckedChange={setShareToInstagram} />
-        </div>
-        {shareToInstagram && (
-          <div className="rounded-xl border border-yellow-500/30 bg-yellow-500/5 p-3">
-            <p className="text-xs text-yellow-200/80">
-              ⚠️ Instagram-Integration wird noch eingerichtet. Dein Post wird vorerst nur auf feyrn veröffentlicht.
-            </p>
-          </div>
-        )}
-        </>)}
-        <div className="space-y-3">
-          <Label>Foto oder Video</Label>
-          {previewUrl ? (
-            <div className="relative aspect-square overflow-hidden rounded-2xl bg-muted">
-              {selectedFile?.type.startsWith('video') ? <video src={previewUrl} className="h-full w-full object-cover" controls /> : <img src={previewUrl} alt="Preview" className="h-full w-full object-cover" />}
-              <Button variant="secondary" size="sm" className="absolute bottom-3 right-3" onClick={() => { setSelectedFile(null); setPreviewUrl(null); }}>Ändern</Button>
-            </div>
-          ) : (
-            <label className="flex aspect-square cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-border/50 bg-muted/50 transition-colors hover:border-primary/50 hover:bg-muted">
-              <input type="file" accept="image/*,video/*" className="hidden" onChange={handleFileSelect} />
-              <div className="flex flex-col items-center gap-3 text-muted-foreground">
-                <div className="flex gap-2">
-                  <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary/10"><Camera weight="thin" className="h-6 w-6 text-primary" /></div>
-                  <div className="flex h-12 w-12 items-center justify-center rounded-full bg-accent/10"><VideoCamera weight="thin" className="h-6 w-6 text-accent" /></div>
+      <div data-testid={isMomentX ? 'moment-x-composer' : 'post-composer'} data-step={step} className="flex flex-1 flex-col">
+        {step === 1 && (
+          <div className="flex flex-1 flex-col p-4">
+            {firstMode && (
+              <div className="mb-4 rounded-2xl border border-primary/30 bg-primary/5 p-4">
+                <div className="flex items-center gap-2 text-sm font-semibold text-foreground"><Sparkle weight="fill" className="h-4 w-4 text-primary" />Dein erster Post</div>
+                <p className="mt-1 text-sm text-muted-foreground">Foto wählen, kurz beschreiben, teilen. Mehr brauchst du nicht.</p>
+              </div>
+            )}
+            <div className="relative mx-auto aspect-[4/5] max-h-[58vh] w-full overflow-hidden rounded-3xl bg-zinc-950">
+              {previewUrl ? (
+                <>
+                  {isVideo ? <video src={previewUrl} className="h-full w-full object-cover" controls playsInline /> : <img src={previewUrl} alt="Vorschau" className="h-full w-full object-cover" />}
+                  <button type="button" data-testid="media-change" onClick={clearMedia} className="absolute bottom-3 right-3 rounded-full bg-black/60 px-4 py-1.5 text-sm font-medium text-white backdrop-blur">Ändern</button>
+                </>
+              ) : (
+                <div className="flex h-full flex-col items-center justify-center gap-5 px-6 text-center">
+                  <p className="text-sm text-zinc-400">Halt den Moment fest – Foto oder Video.</p>
+                  <div className="flex items-center gap-6">
+                    <label className="flex cursor-pointer flex-col items-center gap-2" data-testid="media-camera">
+                      <input type="file" accept="image/*,video/*" capture="environment" className="hidden" onChange={handleFileSelect} />
+                      <span className="flex h-20 w-20 items-center justify-center rounded-full border-4 border-white/80 p-1">
+                        <span className="flex h-full w-full items-center justify-center rounded-full" style={{ background: 'var(--color-accent-gradient)' }}><Camera weight="fill" className="h-7 w-7 text-white" /></span>
+                      </span>
+                      <span className="text-sm font-medium text-white">Foto aufnehmen</span>
+                    </label>
+                    <label className="flex cursor-pointer items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-sm font-medium text-white" data-testid="media-gallery">
+                      <input type="file" accept="image/*,video/*" className="hidden" onChange={handleFileSelect} />
+                      <ImageSquare weight="bold" className="h-4 w-4" />Galerie
+                    </label>
+                  </div>
                 </div>
-                <div className="text-center"><p className="font-medium text-foreground">Foto oder Video auswählen</p><p className="text-sm">Tippe zum Hochladen</p></div>
-              </div>
-            </label>
-          )}
-        </div>
-        {!simple && (<>
-        <div className="space-y-2"><Label>Musik</Label><MusicSelector selectedTrack={selectedMusic} onSelect={setSelectedMusic} /></div>
-        <div className="space-y-2">
-          <div className="flex items-center gap-2"><Tag weight="thin" className="h-4 w-4 text-primary" /><Label>Venue oder Event markieren</Label></div>
-          <VenueEventSelector selectedTag={selectedTag} onSelect={setSelectedTag} />
-          {selectedTag && <p className="text-xs text-muted-foreground">⏱️ Post erscheint 24h im Feed von {selectedTag.name}</p>}
-        </div>
-        <div className="space-y-2">
-          <div className="flex items-center gap-2">
-            <UserPlus weight="thin" className="h-4 w-4 text-primary" />
-            <Label>Person markieren</Label>
-          </div>
-          {taggedPerson ? (
-            <div data-testid="tagged-person" className="flex items-center gap-3 rounded-xl border border-border bg-muted/40 px-3 py-2">
-              <Avatar className="h-8 w-8">
-                <AvatarImage src={taggedPerson.avatar_url || ''} className="object-cover" />
-                <AvatarFallback className="text-xs">{taggedPerson.display_name?.charAt(0).toUpperCase() || '?'}</AvatarFallback>
-              </Avatar>
-              <div className="flex-1 min-w-0">
-                <div className="text-sm font-medium truncate">{taggedPerson.display_name}</div>
-                <div className="text-[11px] text-muted-foreground truncate">@{taggedPerson.username}</div>
-              </div>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                className="h-8 w-8"
-                onClick={() => { setTaggedPerson(null); setPersonQuery(''); }}
-                aria-label="Markierung entfernen"
-              >
-                <X weight="bold" className="h-4 w-4" />
-              </Button>
-            </div>
-          ) : (
-            <div className="relative">
-              <Input
-                data-testid="tag-person-input"
-                placeholder="Person suchen (@username oder Name)…"
-                value={personQuery}
-                onChange={(e) => { setPersonQuery(e.target.value); setPersonSearchOpen(true); }}
-                onFocus={() => setPersonSearchOpen(true)}
-              />
-              {personSearchOpen && personResults.length > 0 && (
-                <ul className="absolute z-30 left-0 right-0 mt-1 max-h-60 overflow-y-auto rounded-xl border border-border bg-card shadow-lg">
-                  {personResults.map((p) => (
-                    <li
-                      key={p.id}
-                      data-testid="tag-person-result"
-                      className="flex items-center gap-3 px-3 py-2 hover:bg-accent/50 cursor-pointer"
-                      onClick={() => {
-                        setTaggedPerson(p);
-                        setPersonQuery('');
-                        setPersonResults([]);
-                        setPersonSearchOpen(false);
-                      }}
-                    >
-                      <Avatar className="h-7 w-7">
-                        <AvatarImage src={p.avatar_url || ''} className="object-cover" />
-                        <AvatarFallback className="text-[10px]">{p.display_name?.charAt(0).toUpperCase() || '?'}</AvatarFallback>
-                      </Avatar>
-                      <div className="flex-1 min-w-0">
-                        <div className="text-sm truncate">{p.display_name}</div>
-                        <div className="text-[11px] text-muted-foreground truncate">@{p.username}</div>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
               )}
             </div>
-          )}
-          {taggedPerson && (
-            <p className="text-xs text-muted-foreground">
-              🏷️ @{taggedPerson.username} sieht diesen Post in seinen Markierungen.
-            </p>
-          )}
-        </div>
-        </>)}
-        <div className="space-y-2">
-          <Label htmlFor="caption">Beschreibung</Label>
-          <Textarea data-testid="post-text-input" id="caption" placeholder="Was geht gerade ab? 🎉" value={caption} onChange={(e) => setCaption(e.target.value)} className="min-h-[100px]" />
-        </div>
-        <div className="space-y-2">
-          <Label>Location {isMomentX && <span className="text-primary">*</span>}</Label>
-          <LocationPicker selected={pickedLocation} onSelect={(l) => { setPickedLocation(l); if (l) setLocationError(false); }} />
-          {locationError && (
-            <p data-testid="location-error" className="text-xs text-destructive">
-              Für Moment X ist eine Location erforderlich.
-            </p>
-          )}
-          {!simple && (
-            <div className="relative">
-              <MapPin weight="thin" className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-              <Input id="location" placeholder="Oder freier Text…" value={location} onChange={(e) => setLocation(e.target.value)} className="pl-10" />
+            <div className="mt-auto space-y-2 pt-4" style={{ paddingBottom: 'calc(env(safe-area-inset-bottom) + 12px)' }}>
+              <PrimaryAction data-testid="wizard-next" onClick={nextFromMedia} disabled={!selectedFile}>Weiter <ArrowRight weight="bold" className="ml-2 h-4 w-4" /></PrimaryAction>
+              {!selectedFile && (
+                <button type="button" data-testid="text-only" onClick={nextFromMedia} className="flex w-full items-center justify-center gap-1.5 py-2 text-sm text-muted-foreground">
+                  <PencilSimple weight="bold" className="h-4 w-4" />Nur Text posten
+                </button>
+              )}
             </div>
-          )}
-        </div>
-        {firstMode && (
-          <div className="space-y-3 pb-4">
-            <Button
-              data-testid="post-submit-btn-primary"
-              onClick={handleSubmit}
-              disabled={isUploading}
-              className="h-12 w-full bg-gradient-to-r from-primary to-accent text-base font-semibold"
-            >
-              {isUploading ? (<><SpinnerGap weight="thin" className="mr-2 h-5 w-5 animate-spin" />Lädt...</>) : 'Ersten Post teilen'}
-            </Button>
-            {simple && (
-              <Button variant="ghost" className="w-full gap-2 text-muted-foreground" onClick={() => setShowAdvanced(true)}>
-                <CaretDown weight="thin" className="h-4 w-4" />Mehr Optionen
-              </Button>
-            )}
           </div>
         )}
-        {!simple && (
-          <div className="rounded-xl bg-muted/50 p-4">
-            <div className="flex items-center gap-2 text-sm font-medium text-foreground"><Sparkle weight="thin" className="h-4 w-4 text-primary" />Tipps für mehr Reichweite</div>
-            <ul className="mt-2 space-y-1 text-sm text-muted-foreground"><li>• Poste im besten Moment der Party</li><li>• Nutze Moment-X für maximale Sichtbarkeit</li><li>• Tagge die Location für Club-Integration</li></ul>
+
+        {step === 2 && (
+          <div className="flex flex-1 flex-col p-4">
+            <div className="space-y-3">
+              <div className="grid grid-cols-2 gap-3">
+                <div className="flex flex-col justify-between gap-3 rounded-2xl border border-border/60 bg-card p-4">
+                  <div><Lightning weight="fill" className="h-5 w-5 text-primary" /><h3 className="mt-2 font-semibold text-foreground">Moment-X</h3><p className="text-xs text-muted-foreground">Der beste Moment des Abends</p></div>
+                  <Switch data-testid="moment-x-toggle" className="self-end" checked={isMomentX} onCheckedChange={(v) => { setIsMomentX(v); if (!v) setLocationError(false); }} />
+                </div>
+                <div className="flex flex-col justify-between gap-3 rounded-2xl border border-border/60 bg-card p-4">
+                  <div><Clock weight="fill" className="h-5 w-5 text-primary" /><h3 className="mt-2 font-semibold text-foreground">Nur 24 Stunden</h3><p className="text-xs text-muted-foreground">Löscht sich automatisch</p></div>
+                  <Switch data-testid="post-24h-toggle" className="self-end" checked={is24hPost} onCheckedChange={setIs24hPost} />
+                </div>
+              </div>
+              {isMomentX && <p className="px-1 text-xs text-muted-foreground">Für Moment-X wählst du im nächsten Schritt eine Location.</p>}
+              {myVenue && (
+                <div className="flex items-center justify-between rounded-2xl border border-border/60 bg-card p-4">
+                  <Label htmlFor="as-venue" className="flex items-center gap-2 text-sm"><Storefront weight="fill" className="h-4 w-4 text-primary" />Als {myVenue.name} posten</Label>
+                  <Switch id="as-venue" checked={postAsVenue} onCheckedChange={setPostAsVenue} />
+                </div>
+              )}
+              <VibeCheck value={vibe} onChange={setVibe} />
+            </div>
+            <div className="mt-auto space-y-1 pt-4" style={{ paddingBottom: 'calc(env(safe-area-inset-bottom) + 12px)' }}>
+              <PrimaryAction data-testid="wizard-next" onClick={() => setStep(3)}>Weiter <ArrowRight weight="bold" className="ml-2 h-4 w-4" /></PrimaryAction>
+              <button type="button" data-testid="wizard-skip" onClick={() => setStep(3)} className="w-full py-2 text-sm text-muted-foreground">Überspringen</button>
+            </div>
           </div>
         )}
+
+        {step === 3 && (
+          <div className="flex flex-1 flex-col">
+            <div className="flex-1 space-y-3 p-4">
+              <div className="flex gap-3">
+                {previewUrl && (
+                  <button type="button" data-testid="preview-thumb" aria-label="Foto oder Video ändern" onClick={() => setStep(1)} className="h-[88px] w-[88px] shrink-0 overflow-hidden rounded-xl bg-zinc-950">
+                    {isVideo ? <video src={previewUrl} className="h-full w-full object-cover" muted playsInline /> : <img src={previewUrl} alt="Vorschau" className="h-full w-full object-cover" />}
+                  </button>
+                )}
+                <Textarea data-testid="post-text-input" id="caption" aria-label="Beschreibung" placeholder="Was geht gerade ab? 🎉" value={caption} onChange={(e) => setCaption(e.target.value)} className="min-h-[88px] flex-1 rounded-xl" />
+              </div>
+
+              <DetailRow testId="row-location" icon={<MapPin weight="bold" className="h-5 w-5" />} label={`Venue, Event oder Ort${isMomentX ? ' *' : ''}`} badge={locationBadge} open={openRow === 'location'} onToggle={() => toggleRow('location')}>
+                <VenueEventSelector selectedTag={selectedTag} onSelect={setSelectedTag} />
+                {selectedTag && <p className="text-xs text-muted-foreground">⏱️ Post erscheint 24h im Feed von {selectedTag.name}</p>}
+                <LocationPicker selected={pickedLocation} onSelect={(l) => { setPickedLocation(l); if (l) setLocationError(false); }} />
+                {locationError && <p data-testid="location-error" className="text-xs text-destructive">Für Moment X ist eine Location erforderlich.</p>}
+                {!simple && (
+                  <div className="relative">
+                    <MapPin weight="thin" className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                    <Input id="location" placeholder="Oder freier Text…" value={location} onChange={(e) => setLocation(e.target.value)} className="pl-10" />
+                  </div>
+                )}
+              </DetailRow>
+
+              {!simple && (
+                <DetailRow testId="row-person" icon={<UserPlus weight="bold" className="h-5 w-5" />} label="Person markieren" badge={taggedPerson ? `@${taggedPerson.username}` : null} open={openRow === 'person'} onToggle={() => toggleRow('person')}>
+                  {taggedPerson ? (
+                    <div data-testid="tagged-person" className="flex items-center gap-3 rounded-xl border border-border bg-muted/40 px-3 py-2">
+                      <Avatar className="h-8 w-8">
+                        <AvatarImage src={taggedPerson.avatar_url || ''} className="object-cover" />
+                        <AvatarFallback className="text-xs">{taggedPerson.display_name?.charAt(0).toUpperCase() || '?'}</AvatarFallback>
+                      </Avatar>
+                      <div className="flex-1 min-w-0">
+                        <div className="text-sm font-medium truncate">{taggedPerson.display_name}</div>
+                        <div className="text-[11px] text-muted-foreground truncate">@{taggedPerson.username}</div>
+                      </div>
+                      <Button type="button" variant="ghost" size="icon" className="h-8 w-8" onClick={() => { setTaggedPerson(null); setPersonQuery(''); }} aria-label="Markierung entfernen">
+                        <X weight="bold" className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  ) : (
+                    <div className="relative">
+                      <Input
+                        data-testid="tag-person-input"
+                        placeholder="Person suchen (@username oder Name)…"
+                        value={personQuery}
+                        onChange={(e) => { setPersonQuery(e.target.value); setPersonSearchOpen(true); }}
+                        onFocus={() => setPersonSearchOpen(true)}
+                      />
+                      {personSearchOpen && personResults.length > 0 && (
+                        <ul className="absolute z-30 left-0 right-0 mt-1 max-h-60 overflow-y-auto rounded-xl border border-border bg-card shadow-lg">
+                          {personResults.map((p) => (
+                            <li
+                              key={p.id}
+                              data-testid="tag-person-result"
+                              className="flex items-center gap-3 px-3 py-2 hover:bg-accent/50 cursor-pointer"
+                              onClick={() => { setTaggedPerson(p); setPersonQuery(''); setPersonResults([]); setPersonSearchOpen(false); }}
+                            >
+                              <Avatar className="h-7 w-7">
+                                <AvatarImage src={p.avatar_url || ''} className="object-cover" />
+                                <AvatarFallback className="text-[10px]">{p.display_name?.charAt(0).toUpperCase() || '?'}</AvatarFallback>
+                              </Avatar>
+                              <div className="flex-1 min-w-0">
+                                <div className="text-sm truncate">{p.display_name}</div>
+                                <div className="text-[11px] text-muted-foreground truncate">@{p.username}</div>
+                              </div>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+                  )}
+                  {taggedPerson && <p className="text-xs text-muted-foreground">🏷️ @{taggedPerson.username} sieht diesen Post in seinen Markierungen.</p>}
+                </DetailRow>
+              )}
+
+              {!simple && (
+                <DetailRow testId="row-music" icon={<MusicNote weight="bold" className="h-5 w-5" />} label="Musik hinzufügen" badge={selectedMusic?.title ?? null} open={openRow === 'music'} onToggle={() => toggleRow('music')}>
+                  <MusicSelector selectedTrack={selectedMusic} onSelect={setSelectedMusic} />
+                </DetailRow>
+              )}
+
+              {simple && (
+                <Button variant="ghost" data-testid="more-options" className="w-full gap-2 text-muted-foreground" onClick={() => { setShowAdvanced(true); setStep(2); }}>
+                  <CaretDown weight="thin" className="h-4 w-4" />Mehr Optionen
+                </Button>
+              )}
+            </div>
+            <div className="sticky bottom-0 z-30 border-t border-border/50 bg-background/90 px-4 pt-3 backdrop-blur-xl pb-[calc(env(safe-area-inset-bottom)+12px)]">
+              <PrimaryAction data-testid="post-submit-btn" onClick={handleSubmit} disabled={isUploading}>
+                {isUploading ? (<><SpinnerGap weight="bold" className="mr-2 h-5 w-5 animate-spin" />Lädt...</>) : firstMode ? 'Ersten Post teilen' : 'Teilen'}
+              </PrimaryAction>
+            </div>
+          </div>
+        )}
+      </div>
       </div>
 
       <LocationPromptSheet
