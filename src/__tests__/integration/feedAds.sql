@@ -141,6 +141,9 @@ BEGIN
   UPDATE public.profiles SET birthdate = current_date - interval '17 years' WHERE id = guest;
   SELECT count(*) INTO n FROM public.ad_candidates(guest) c WHERE c.ad_id = ad;
   IF n <> 0 THEN RAISE EXCEPTION 'Alcohol ads must not reach minors'; END IF;
+  -- No profiling-based ads to minors, even with marketing consent (DSA Art. 28(2)).
+  SELECT count(*) INTO n FROM public.ad_candidates(guest) c WHERE c.personalized OR c.parts ? 'music';
+  IF n <> 0 THEN RAISE EXCEPTION 'Minors must only get place-based ads, even with consent'; END IF;
   UPDATE public.profiles SET birthdate = DATE '2000-01-01' WHERE id = guest;
 
   -- At most two impressions per day.

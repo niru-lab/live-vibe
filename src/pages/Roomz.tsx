@@ -9,6 +9,8 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Plus, MagnifyingGlass, Users, MapPin, Lightning, GearSix, DoorOpen } from '@phosphor-icons/react';
 import { useNavigate } from 'react-router-dom';
+import { ProfileSettings } from '@/components/profile/ProfileSettings';
+import { useProfile } from '@/hooks/useProfile';
 import { cn } from '@/lib/utils';
 
 const RoomCard = ({ room, isMember, onJoin }: { room: Room & { myRole?: string }; isMember: boolean; onJoin: () => void }) => {
@@ -76,6 +78,8 @@ const Roomz = () => {
   const navigate = useNavigate();
   const [search, setSearch] = useState('');
   const [tab, setTab] = useState<'my' | 'explore'>('my');
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const { data: profile } = useProfile();
 
   const myRoomIds = new Set(myRooms.map(r => r.id));
   
@@ -100,7 +104,7 @@ const Roomz = () => {
             <h1 className="text-xl font-bold text-foreground">Roomz</h1>
           </div>
           <div className="flex items-center gap-2">
-            <Button variant="ghost" size="icon" className="h-9 w-9 rounded-full glass-pill">
+            <Button variant="ghost" size="icon" className="h-9 w-9 rounded-full glass-pill" aria-label="Einstellungen" data-testid="roomz-settings" onClick={() => setSettingsOpen(true)}>
               <GearSix weight="thin" className="h-4 w-4 text-muted-foreground" />
             </Button>
             <Button size="sm" className="gap-1.5 text-primary-foreground border-0 shadow-[0_0_16px_hsl(var(--primary)/0.4)]" style={{ background: 'var(--gradient-primary)' }} onClick={() => navigate('/roomz/create')}>
@@ -176,6 +180,7 @@ const Roomz = () => {
         )}
       </div>
       </div>
+      <ProfileSettings open={settingsOpen} onOpenChange={setSettingsOpen} profile={profile ?? null} />
     </AppLayout>
   );
 };

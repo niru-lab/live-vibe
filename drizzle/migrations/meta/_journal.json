@@ -190,6 +190,13 @@
       "when": 1797545964220,
       "tag": "0026_ad_target_audience",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1797868509756,
+      "tag": "0027_ads_adults_only_profiling",
+      "breakpoints": true
     }
   ]
 }

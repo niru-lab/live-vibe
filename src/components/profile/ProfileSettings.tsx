@@ -21,6 +21,7 @@ import { EditProfileDialog } from './EditProfileDialog';
 import { PrivacySettings } from './PrivacySettings';
 import { PushSettings } from './PushSettings';
 import { useDeleteAccount } from '@/hooks/useDeleteAccount';
+import { useMyVenue } from '@/hooks/useVenueOffers';
 import type { Profile } from '@/hooks/useProfile';
 
 interface ProfileSettingsProps { open: boolean; onOpenChange: (open: boolean) => void; profile: Profile | null; }
@@ -34,6 +35,22 @@ export const ProfileSettings = ({ open, onOpenChange, profile }: ProfileSettings
   const { theme, setTheme } = useTheme();
   const isDark = theme === 'dark';
   const swipeStart = useRef<{ x: number; y: number } | null>(null);
+  const isVenueAccount = profile?.role === 'venue_owner';
+  const { data: myVenue } = useMyVenue();
+
+  // Verification requests go to the team by mail; admins decide via admin_set_venue_status.
+  const requestVerification = () => {
+    const name = myVenue?.name ?? profile?.display_name ?? 'meine Venue';
+    const subject = `Verifizierung ${name}`;
+    const body = [
+      'Hallo Feyrn-Team,', '',
+      `bitte verifiziert unsere Venue „${name}“.`, '',
+      `Venue-ID: ${myVenue?.id ?? '–'}`,
+      `Konto: @${profile?.username ?? '–'}`, '',
+      'Nachweis (z. B. Gewerbeanmeldung oder Website) hängen wir an.',
+    ].join('\n');
+    window.location.href = `mailto:hello@feyrn.de?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  };
 
   const {
     isConfirming, isDeleting, errorMessage,
@@ -68,8 +85,8 @@ export const ProfileSettings = ({ open, onOpenChange, profile }: ProfileSettings
       section: 'Profil Einstellungen', icon: Lock,
       items: [
         { icon: PencilSimple, label: 'Profil bearbeiten', onClick: () => setEditOpen(true) },
-        ...(profile?.role === 'venue_owner'
-          ? [{ icon: Star, label: 'Verifizierungsantrag (Clubs)', onClick: () => {} }]
+        ...(isVenueAccount && !myVenue?.is_verified
+          ? [{ icon: Star, label: 'Verifizierungsantrag (Clubs)', onClick: requestVerification }]
           : []),
         { icon: Shield, label: 'Privacy-Einstellungen', onClick: () => setPrivacyOpen(true) },
         { icon: Prohibit, label: 'Blockierte Nutzer', onClick: () => { onOpenChange(false); navigate('/settings/privacy/blocked'); } },
