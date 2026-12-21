@@ -351,7 +351,7 @@ export default function CreatePost() {
                 <p className="mt-1 text-sm text-muted-foreground">Foto wählen, kurz beschreiben, teilen. Mehr brauchst du nicht.</p>
               </div>
             )}
-            <div className="relative mx-auto aspect-[4/5] max-h-[58vh] w-full overflow-hidden rounded-3xl bg-zinc-950">
+            <div className="relative mx-auto aspect-[4/5] max-h-[58vh] w-full overflow-hidden rounded-3xl border border-white/10 bg-zinc-950">
               {previewUrl ? (
                 <>
                   {isVideo ? <video src={previewUrl} className="h-full w-full object-cover" controls playsInline /> : <img src={previewUrl} alt="Vorschau" className="h-full w-full object-cover" />}
