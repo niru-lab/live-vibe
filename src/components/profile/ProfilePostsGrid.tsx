@@ -15,6 +15,24 @@ interface ProfilePostsGridProps {
   onTabChange?: (tab: string) => void;
 }
 
+/** Post thumbnail; shows a neutral image placeholder when the file can't be loaded. */
+const GridImage = ({ src, alt }: { src: string; alt: string }) => {
+  const [failed, setFailed] = useState(false);
+  if (failed) {
+    return (
+      <div className="flex items-center justify-center h-full w-full absolute inset-0 bg-muted" data-testid="grid-image-fallback">
+        <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 256 256" fill="none" aria-hidden="true">
+          <path d="M216 40H40a16 16 0 0 0-16 16v144a16 16 0 0 0 16 16h176a16 16 0 0 0 16-16V56a16 16 0 0 0-16-16ZM40 56h176v94.75l-46.75-46.75a8 8 0 0 0-11.32 0L99.31 162.62 76.69 140a8 8 0 0 0-11.32 0L40 165.38Zm0 144v-15.38l36-36 22.75 22.75a8 8 0 0 0 11.32 0L168 113.25 216 161.25V200Z" fill="hsl(0 0% 40%)" />
+          <circle cx="100" cy="108" r="20" fill="hsl(0 0% 40%)" />
+        </svg>
+      </div>
+    );
+  }
+  return (
+    <img src={src} alt={alt} className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-110" loading="lazy" onError={() => setFailed(true)} />
+  );
+};
+
 export const ProfilePostsGrid = ({ profileId, deals, tab, onTabChange }: ProfilePostsGridProps) => {
   const { data: userPosts, isLoading: postsLoading } = useUserPosts(profileId);
   const { data: taggedPosts, isLoading: taggedLoading } = useTaggedPosts(profileId);
@@ -70,7 +88,7 @@ const PostsGrid = ({ posts, isLoading, onPostClick, emptyMessage }: { posts?: Po
             {post.media_type === 'video' ? (
               <><video src={post.media_url} className="h-full w-full object-cover" muted /><div className="absolute right-2 top-2 glass rounded-full p-1.5"><Play weight="fill" className="h-3 w-3 text-white" /></div></>
             ) : (
-              <img src={post.media_url} alt={post.caption || 'Post'} className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-110" loading="lazy" onError={(e) => { const img = e.currentTarget; img.style.display = 'none'; const parent = img.parentElement; if (parent) { const fallback = document.createElement('div'); fallback.className = 'flex items-center justify-center h-full w-full absolute inset-0 bg-muted'; fallback.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 256 256" fill="none"><rect width="256" height="256" rx="8" fill="none"/><path d="M216 40H40a16 16 0 0 0-16 16v144a16 16 0 0 0 16 16h176a16 16 0 0 0 16-16V56a16 16 0 0 0-16-16ZM40 56h176v94.75l-46.75-46.75a8 8 0 0 0-11.32 0L99.31 162.62 76.69 140a8 8 0 0 0-11.32 0L40 165.38Zm0 144v-15.38l36-36 22.75 22.75a8 8 0 0 0 11.32 0L168 113.25 216 161.25V200Z" fill="hsl(0 0% 40%)"/><circle cx="100" cy="108" r="20" fill="hsl(0 0% 40%)"/></svg>'; parent.appendChild(fallback); } }} />
+              <GridImage src={post.media_url} alt={post.caption || 'Post'} />
             )}
             <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-black/60 to-transparent" />
             {isLive && <div className="absolute left-2 top-2 flex items-center gap-1 glass-pill rounded-full px-2 py-1"><div className="h-2 w-2 rounded-full bg-destructive live-pulse" /><span className="text-[10px] font-bold text-white">LIVE</span></div>}

@@ -1,10 +1,8 @@
-import { useEffect, useCallback } from 'react';
+import { useCallback } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { Camera, CameraResultType, CameraSource } from '@capacitor/camera';
 import { Geolocation } from '@capacitor/geolocation';
-import { PushNotifications } from '@capacitor/push-notifications';
 import { supabase } from '@/integrations/supabase/client';
-import { useProfile } from './useProfile';
 
 const ALLOWED_MIME = ['image/jpeg', 'image/png', 'image/webp', 'image/heic'];
 const MIME_EXT: Record<string, string> = {
@@ -32,15 +30,6 @@ const dataUrlToBlob = (dataUrl: string): Blob | null => {
 
 export const useNativeFeatures = () => {
   const isNative = Capacitor.isNativePlatform();
-  const { data: profile } = useProfile();
-
-  // Push Notifications
-  const initPushNotifications = useCallback(async () => {
-    // Push notifications temporarily disabled — FCM service account pending
-    // TODO: Re-enable when FCM is configured
-    console.log('[Feyrn] Push notifications paused — FCM not configured');
-    return;
-  }, []);
 
   // Camera — explicit source, permission-checked, stable DataUrl result
   const takePhoto = useCallback(async () => {
@@ -136,13 +125,6 @@ export const useNativeFeatures = () => {
     }
     return null;
   }, []);
-
-  // Initialize push notifications when profile is available
-  useEffect(() => {
-    if (isNative && profile) {
-      initPushNotifications();
-    }
-  }, [isNative, profile, initPushNotifications]);
 
   return {
     isNative,
