@@ -94,6 +94,8 @@ export const useToggleFollow = () => {
       queryClient.invalidateQueries({ queryKey: ['is-following', myProfile?.id, targetProfileId] });
       queryClient.invalidateQueries({ queryKey: ['follow-stats'] });
       queryClient.invalidateQueries({ queryKey: ['engagement-nudge'] });
+      // Follow-back makes it mutual → chat opens without a request; refresh the chat state right away.
+      queryClient.invalidateQueries({ queryKey: ['chat-request'] });
     },
   });
 };
