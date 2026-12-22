@@ -8,7 +8,8 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { Eye, ChatCircle, MapPin, MagnifyingGlass, Users, Trash, Warning, CaretLeft } from '@phosphor-icons/react';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { DELETE_CONFIRM_WORD, hasPasswordLogin, isDeleteSuccess, isDeleteWordConfirmed } from '@/lib/accountDeletion';
 import { useAuth } from '@/contexts/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -43,6 +44,15 @@ export const PrivacySettings = ({ open, onOpenChange }: PrivacySettingsProps) =>
   const [deleteStep, setDeleteStep] = useState<'closed' | 'reason' | 'confirm'>('closed');
   const [deleteReason, setDeleteReason] = useState('');
   const [deletePassword, setDeletePassword] = useState('');
+  // null = still checking. Google/Apple accounts have no password → they confirm by typing LÖSCHEN.
+  const [passwordAccount, setPasswordAccount] = useState<boolean | null>(null);
+  useEffect(() => {
+    if (deleteStep !== 'confirm') return;
+    let cancelled = false;
+    supabase.auth.getUser().then(({ data }) => { if (!cancelled) setPasswordAccount(hasPasswordLogin(data.user)); });
+    return () => { cancelled = true; };
+  }, [deleteStep]);
+  const confirmReady = passwordAccount === null ? false : passwordAccount ? deletePassword.length > 0 : isDeleteWordConfirmed(deletePassword);
   const [deleting, setDeleting] = useState(false);
   const swipeStart = useRef<{ x: number; y: number } | null>(null);
 
@@ -52,8 +62,8 @@ export const PrivacySettings = ({ open, onOpenChange }: PrivacySettingsProps) =>
       const { data: { user } } = await supabase.auth.getUser();
       if (!user?.email) throw new Error('no-user');
 
-      // Re-authentication (only for password accounts).
-      if (deletePassword) {
+      // Re-authentication: password accounts re-enter their password; Google/Apple accounts typed the confirm word.
+      if (hasPasswordLogin(user)) {
         const { error: signInError } = await supabase.auth.signInWithPassword({
           email: user.email,
           password: deletePassword,
@@ -62,14 +72,16 @@ export const PrivacySettings = ({ open, onOpenChange }: PrivacySettingsProps) =>
       }
 
       const { data, error } = await supabase.functions.invoke('delete-account', { body: { reason: deleteReason } });
-      if (error || !(data as { deleted?: boolean } | null)?.deleted) {
+      if (error || !isDeleteSuccess(data)) {
         toast.error('Löschen fehlgeschlagen. Bitte versuch es später erneut oder schreib an hello@feyrn.de.');
         setDeleting(false);
         return;
       }
 
       toast.success('Dein Konto und deine Daten wurden gelöscht.');
-      await signOut();
+      // The user no longer exists on the server, so a server-side sign-out may fail — local sign-out must still happen.
+      try { await signOut(); } catch { await supabase.auth.signOut({ scope: 'local' }).catch(() => {}); }
+      setDeletePassword('');
       onOpenChange(false);
       setDeleteStep('closed');
       navigate('/auth', { replace: true });
@@ -163,7 +175,8 @@ export const PrivacySettings = ({ open, onOpenChange }: PrivacySettingsProps) =>
         </SheetContent>
       </Sheet>
 
-      <AlertDialog open={deleteStep === 'reason'} onOpenChange={(o) => !o && setDeleteStep('closed')}>
+      {/* Radix closes the dialog after an Action click — only reset if we're still on this step, or "Weiter" never reaches 'confirm'. */}
+      <AlertDialog open={deleteStep === 'reason'} onOpenChange={(o) => { if (!o) setDeleteStep((st) => (st === 'reason' ? 'closed' : st)); }}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle className="flex items-center gap-2 text-destructive"><Trash weight="thin" className="h-5 w-5" />Warum möchtest du dein Konto löschen?</AlertDialogTitle>
@@ -184,7 +197,7 @@ export const PrivacySettings = ({ open, onOpenChange }: PrivacySettingsProps) =>
         </AlertDialogContent>
       </AlertDialog>
 
-      <AlertDialog open={deleteStep === 'confirm'} onOpenChange={(o) => !o && setDeleteStep('closed')}>
+      <AlertDialog open={deleteStep === 'confirm'} onOpenChange={(o) => { if (!o && !deleting) { setDeleteStep('closed'); setDeletePassword(''); } }}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle className="flex items-center gap-2 text-destructive"><Warning weight="thin" className="h-5 w-5" />Endgültige Löschung bestätigen</AlertDialogTitle>
@@ -192,15 +205,25 @@ export const PrivacySettings = ({ open, onOpenChange }: PrivacySettingsProps) =>
               <div className="space-y-4 text-left">
                 <span className="block text-sm text-muted-foreground">Diese Aktion kann nicht rückgängig gemacht werden.</span>
                 <div className="space-y-2">
-                  <Label htmlFor="delete-password" className="text-sm font-medium text-foreground">Passwort zur Bestätigung</Label>
-                  <Input id="delete-password" type="password" placeholder="Dein Passwort eingeben" value={deletePassword} onChange={(e) => setDeletePassword(e.target.value)} />
+                  {passwordAccount === false ? (
+                    <>
+                      <Label htmlFor="delete-password" className="text-sm font-medium text-foreground">Tippe <span className="font-bold">{DELETE_CONFIRM_WORD}</span> zur Bestätigung</Label>
+                      <Input id="delete-password" data-testid="delete-confirm-word" autoCapitalize="characters" autoCorrect="off" autoComplete="off" placeholder={DELETE_CONFIRM_WORD} value={deletePassword} onChange={(e) => setDeletePassword(e.target.value)} />
+                      <span className="block text-xs text-muted-foreground">Du bist mit Google oder Apple angemeldet und hast deshalb kein Feyrn-Passwort.</span>
+                    </>
+                  ) : (
+                    <>
+                      <Label htmlFor="delete-password" className="text-sm font-medium text-foreground">Passwort zur Bestätigung</Label>
+                      <Input id="delete-password" data-testid="delete-password" type="password" placeholder="Dein Passwort eingeben" value={deletePassword} onChange={(e) => setDeletePassword(e.target.value)} />
+                    </>
+                  )}
                 </div>
               </div>
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel onClick={() => { setDeleteStep('closed'); setDeletePassword(''); }}>Abbrechen</AlertDialogCancel>
-            <AlertDialogAction onClick={handleDelete} disabled={!deletePassword || deleting} className="bg-destructive hover:bg-destructive/80 text-destructive-foreground">{deleting ? 'Wird gelöscht...' : 'Konto endgültig löschen'}</AlertDialogAction>
+            <AlertDialogAction onClick={(e) => { e.preventDefault(); handleDelete(); }} disabled={!confirmReady || deleting} className="bg-destructive hover:bg-destructive/80 text-destructive-foreground">{deleting ? 'Wird gelöscht...' : 'Konto endgültig löschen'}</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

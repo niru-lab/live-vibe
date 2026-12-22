@@ -53,3 +53,9 @@
 - Tapping the push opens the event (`/events/<id>`) or the venue (`/venues/<id>`); everything stays visible in the app: invitations + open requests under Events → "Angefragt", commitments under Events → "Meine" → "Zugesagt" (only going/accepted/interested — never requested or declined).
 - CreateEvent saves invitations one row per guest (`sendEventInvites`): a blocked guest must not take the others down (bulk insert is all-or-nothing under RLS). The toast reports real counts. Drafts send no invitations (guests can't see drafts).
 - Local SQL test: `scripts/local-sql/personalPush.test.sql`.
+
+## Account deletion
+- Two entry points, both must work for every login type (Apple 5.1.1(v)): Einstellungen → "Konto löschen" (`useDeleteAccount`, no re-auth) and Privacy → "Konto endgültig löschen" (`PrivacySettings`: reason → confirm). In the Privacy flow password accounts re-enter their password; Google/Apple accounts (no Feyrn password, `hasPasswordLogin`) type LÖSCHEN. Success = `isDeleteSuccess` (`success` or `deleted`); sign-out must also work after the server user is gone.
+- Radix `AlertDialogAction` closes its dialog after onClick: multi-step dialogs must only reset when still on their own step, and long actions call `e.preventDefault()`.
+- `delete-account` removes the user's storage recursively (`post-media/<uid>/…`, `post-media/avatars/<uid>/…`, legacy `avatars/<uid>`) except `venue-logos`/`deal-images` — the venue survives the account (owner → NULL).
+- `/reset-password` is allowed in `OnboardingGate` (recovery links must work before onboarding is finished).

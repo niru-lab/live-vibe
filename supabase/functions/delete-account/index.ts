@@ -41,29 +41,48 @@ Deno.serve(async (req) => {
     const userId = user.id;
     const errors: string[] = [];
 
-    // Delete post-media files
-    try {
-      const { data: postFiles } = await adminClient.storage
-        .from('post-media').list(userId);
-      if (postFiles && postFiles.length > 0) {
-        await adminClient.storage.from('post-media')
-          .remove(postFiles.map((f) => `${userId}/${f.name}`));
+    // Delete the user's files, including sub-folders (event covers, post media, avatar).
+    // Venue logos and deal images stay: the venue itself survives the account (owner is set to NULL)
+    // and may still be run by its team — deleting them would break the venue's public page.
+    const KEEP_FOLDERS = new Set(['venue-logos', 'deal-images']);
+    const removeFolder = async (bucket: string, prefix: string) => {
+      const paths: string[] = [];
+      const walk = async (dir: string) => {
+        for (let offset = 0; ; offset += 1000) {
+          const { data, error } = await adminClient.storage.from(bucket).list(dir, { limit: 1000, offset });
+          if (error) throw error;
+          if (!data || data.length === 0) break;
+          for (const f of data) {
+            const path = `${dir}/${f.name}`;
+            if (f.id === null) {
+              // A folder (Supabase lists folders without an id).
+              if (dir === prefix && KEEP_FOLDERS.has(f.name)) continue;
+              await walk(path);
+            } else {
+              paths.push(path);
+            }
+          }
+          if (data.length < 1000) break;
+        }
+      };
+      await walk(prefix);
+      for (let i = 0; i < paths.length; i += 500) {
+        const { error } = await adminClient.storage.from(bucket).remove(paths.slice(i, i + 500));
+        if (error) throw error;
       }
-    } catch (e) { errors.push(`post-media: ${e}`); }
+      return paths.length;
+    };
 
-    // Delete avatar files
-    try {
-      const { data: avatarFiles } = await adminClient.storage
-        .from('avatars').list(userId);
-      if (avatarFiles && avatarFiles.length > 0) {
-        await adminClient.storage.from('avatars')
-          .remove(avatarFiles.map((f) => `${userId}/${f.name}`));
-      }
-    } catch (e) { errors.push(`avatars: ${e}`); }
+    let filesRemoved = 0;
+    for (const [bucket, prefix] of [['post-media', userId], ['post-media', `avatars/${userId}`], ['avatars', userId]] as const) {
+      try { filesRemoved += await removeFolder(bucket, prefix); }
+      catch (e) { errors.push(`${bucket}/${prefix}: ${e instanceof Error ? e.message : e}`); }
+    }
 
-    // Delete push tokens
+    // Push tokens are keyed by profile; they also cascade with the profile, this just makes it explicit.
     try {
-      await adminClient.from('push_tokens').delete().eq('user_id', userId);
+      const { data: prof } = await adminClient.from('profiles').select('id').eq('user_id', userId).maybeSingle();
+      if (prof?.id) await adminClient.from('push_tokens').delete().eq('profile_id', prof.id);
     } catch (e) { errors.push(`push_tokens: ${e}`); }
 
     // Delete auth user — triggers all DB cascades
@@ -76,7 +95,7 @@ Deno.serve(async (req) => {
     }
 
     return new Response(
-      JSON.stringify({ success: true, storageErrors: errors.length > 0 ? errors : undefined }),
+      JSON.stringify({ success: true, deleted: true, filesRemoved, storageErrors: errors.length > 0 ? errors : undefined }),
       { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
 
