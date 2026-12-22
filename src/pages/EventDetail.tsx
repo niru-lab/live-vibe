@@ -28,7 +28,8 @@ import { useToast } from '@/hooks/use-toast';
 import { AttendeeManager } from '@/components/events/AttendeeManager';
 import { ParticipantManager } from '@/components/events/ParticipantManager';
 import { useMyParticipation, useSetParticipation } from '@/hooks/useEventParticipation';
-import { Heart, PaperPlaneTilt, Hourglass } from '@phosphor-icons/react';
+import { Heart, PaperPlaneTilt, Hourglass, LockSimple, LockSimpleOpen } from '@phosphor-icons/react';
+import { useEventPrivateAddress } from '@/hooks/useEventPrivateAddress';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { SafetyMenu } from '@/components/moderation/SafetyMenu';
 import { ArrowLeft, CalendarBlank, Clock, MapPin, Users, CurrencyEur, TShirt, CheckCircle, XCircle, ShareNetwork, Flame, UserCheck, Trash, Camera, X } from '@phosphor-icons/react';
@@ -61,6 +62,9 @@ export default function EventDetail() {
   const { data: pendingAttendees } = usePendingAttendees(id);
   const { data: myParticipation } = useMyParticipation(id);
   const setParticipation = useSetParticipation();
+  // House party: the exact address comes only from the server, only for host + accepted guests.
+  const isHouseParty = event?.category === 'house_party';
+  const { data: privateAddress } = useEventPrivateAddress(id, isHouseParty && !!user);
 
   useEffect(() => {
     if (event?.id) track('event_detail_viewed', { eventId: event.id, eventType: event.category });
@@ -85,6 +89,9 @@ export default function EventDetail() {
   const expectedAttendees = event.expected_attendees || 100;
   const fillPercentage = Math.min((goingCount / expectedAttendees) * 100, 100);
   const isPublicEvent = event.visibility === 'public';
+  // A house party is always request-only — also when it is public.
+  const directJoin = isPublicEvent && !isHouseParty;
+  const publicPlace = [event.address?.trim(), event.city].filter(Boolean).join(', ');
 
   const handlePublicRSVP = async (status: 'going' | 'interested' | null) => {
     if (!user) { navigate('/auth'); return; }
@@ -154,7 +161,7 @@ export default function EventDetail() {
           )}
         </div>
       </header>
-      {isCreator && <AttendeeManager open={showAttendeeManager} onOpenChange={setShowAttendeeManager} eventId={event?.id || ''} eventName={event?.name || ''} eventAddress={`${event?.address}, ${event?.city}`} />}
+      {isCreator && <AttendeeManager open={showAttendeeManager} onOpenChange={setShowAttendeeManager} eventId={event?.id || ''} eventName={event?.name || ''} eventAddress={isHouseParty ? (privateAddress ? `${privateAddress}, ${event?.city}` : `${event?.city} (Adresse bitte selbst ergänzen)`) : `${event?.address}, ${event?.city}`} />}
       {isCreator && <ParticipantManager open={showParticipantManager} onOpenChange={setShowParticipantManager} eventId={event?.id || ''} />}
       <div className="pb-24" data-testid="event-detail">
         <div className="relative aspect-video bg-muted">
@@ -201,7 +208,20 @@ export default function EventDetail() {
             </SheetContent>
           </Sheet>
           <div className="space-y-3 rounded-2xl border border-border/50 bg-card p-4">
-            <div className="flex items-start gap-3"><MapPin weight="thin" className="h-5 w-5 text-primary mt-0.5" /><div><p className="font-medium">{event.location_name}</p><p className="text-sm text-muted-foreground">{event.address}, {event.city}</p></div></div>
+            <div className="flex items-start gap-3" data-testid="event-place"><MapPin weight="thin" className="h-5 w-5 text-primary mt-0.5" /><div>
+              <p className="font-medium">{event.location_name}</p>
+              {isHouseParty && privateAddress ? (
+                <>
+                  <p className="text-sm font-medium text-foreground" data-testid="event-private-address">{privateAddress}, {event.city}</p>
+                  <p className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground"><LockSimpleOpen weight="fill" className="h-3.5 w-3.5 text-green-500" />{isCreator ? 'Sehen nur du und Gäste, denen du zusagst' : 'Für dich freigeschaltet – bitte nicht weitergeben'}</p>
+                </>
+              ) : (
+                <>
+                  <p className="text-sm text-muted-foreground">{publicPlace || event.city}</p>
+                  {isHouseParty && <p className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground" data-testid="event-address-locked"><LockSimple weight="fill" className="h-3.5 w-3.5 text-primary" />Genaue Adresse nach Zusage des Hosts</p>}
+                </>
+              )}
+            </div></div>
             <div className="flex items-center gap-3"><CalendarBlank weight="thin" className="h-5 w-5 text-primary" /><p className="font-medium">{format(startsAt, 'EEEE, d. MMMM yyyy', { locale: de })}</p></div>
             <div className="flex items-center gap-3"><Clock weight="thin" className="h-5 w-5 text-primary" /><p className="font-medium">{format(startsAt, 'HH:mm')} Uhr{endsAt && ` – ${format(endsAt, 'HH:mm')} Uhr`}</p></div>
             {!event.is_free && <div className="flex items-center gap-3"><CurrencyEur weight="thin" className="h-5 w-5 text-primary" /><p className="font-medium">{event.entry_price}€ Eintritt</p></div>}
@@ -221,7 +241,7 @@ export default function EventDetail() {
             </div>
           ) : (
             <div className="space-y-3">
-              {isPublicEvent ? (
+              {directJoin ? (
                 // PUBLIC EVENT: direct join
                 <div className="space-y-3">
                   {userRSVP?.status === 'going' && (
@@ -315,7 +335,7 @@ export default function EventDetail() {
               ) : (
                 // PRIVATE EVENT: keep existing request flow unchanged
                 <div className="space-y-3">
-                  {myParticipation?.status === 'requested' && (
+                  {myParticipation?.status === 'requested' && myParticipation?.host_accepted !== false && (
                     <div className="rounded-2xl border border-primary/30 bg-primary/5 p-4 flex items-center justify-between gap-3">
                       <div className="flex items-center gap-2 text-sm">
                         <Hourglass weight="thin" className="h-5 w-5 text-primary animate-pulse" />
@@ -326,12 +346,15 @@ export default function EventDetail() {
                       </Button>
                     </div>
                   )}
-                  {myParticipation?.status === 'accepted' && (
-                    <div className="rounded-2xl border border-green-500/30 bg-green-500/10 p-4 flex items-center gap-2 text-green-500 font-semibold">
-                      <CheckCircle weight="fill" className="h-5 w-5" /> Du bist dabei
+                  {(myParticipation?.status === 'accepted' || myParticipation?.host_accepted === true) && (
+                    <div className="rounded-2xl border border-green-500/30 bg-green-500/10 p-4" data-testid="event-accepted">
+                      <div className="flex items-center gap-2 font-semibold text-green-500"><CheckCircle weight="fill" className="h-5 w-5" /> Du bist dabei</div>
+                      {isHouseParty && privateAddress && (
+                        <p className="mt-2 text-sm text-foreground">📍 {privateAddress}, {event.city}</p>
+                      )}
                     </div>
                   )}
-                  {myParticipation?.status === 'declined' && (
+                  {(myParticipation?.status === 'declined' || myParticipation?.host_accepted === false) && (
                     <div className="rounded-2xl border border-border/50 bg-muted/30 p-4 flex items-center gap-2 text-sm text-muted-foreground">
                       <XCircle weight="thin" className="h-5 w-5" /> Deine Anfrage wurde abgelehnt
                     </div>

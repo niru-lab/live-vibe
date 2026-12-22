@@ -79,7 +79,20 @@ const stuttgartAreas: Record<string, [number, number]> = {
   'köln': [50.9375, 6.9603],
 };
 
-const getEventCoordinates = (city: string, area: string): [number, number] | null => {
+type CityCoords = Record<string, [number, number]>;
+
+/** Centre of a city: known map centres, then the Feyrn `cities` table (any active city). Case-insensitive. */
+const cityCenterFor = (city: string | null | undefined, extra?: CityCoords): [number, number] | null => {
+  const key = (city ?? '').toLowerCase().trim();
+  if (!key) return null;
+  const known = Object.entries(cityCenters).find(([name]) => name.toLowerCase() === key || name.toLowerCase().startsWith(`${key} `));
+  if (known) return known[1].center;
+  if (extra?.[key]) return extra[key];
+  if (stuttgartAreas[key]) return stuttgartAreas[key];
+  return null;
+};
+
+const getEventCoordinates = (city: string, area: string, extra?: CityCoords): [number, number] | null => {
   const areaLower = area?.toLowerCase().trim() || '';
   const cityLower = city?.toLowerCase().trim() || '';
   if (stuttgartAreas[areaLower]) return stuttgartAreas[areaLower];
@@ -87,15 +100,16 @@ const getEventCoordinates = (city: string, area: string): [number, number] | nul
   if (stuttgartAreas[withCity]) return stuttgartAreas[withCity];
   if (stuttgartAreas[cityLower]) return stuttgartAreas[cityLower];
   if (cityLower.includes('stuttgart')) return stuttgartAreas['stuttgart'];
-  return null;
+  return cityCenterFor(city, extra);
 };
 
 // Privacy: For house parties the user is not accepted to, fuzz the exact
 // coordinates to a directional offset (~1.2km) from the city center and
 // replace the address with a cardinal direction label.
 const DIR_LABELS = ['Osten', 'Nordosten', 'Norden', 'Nordwesten', 'Westen', 'Südwesten', 'Süden', 'Südosten'];
-function fuzzHouseParty(lat: number, lng: number, city?: string | null): { coords: [number, number]; label: string } {
-  const center = (city && cityCenters[city]?.center) || [48.7758, 9.1829];
+function fuzzHouseParty(lat: number, lng: number, city?: string | null, extra?: CityCoords): { coords: [number, number]; label: string } {
+  // Offset from the party's own city centre (never another city's); unknown city → around the rough position itself.
+  const center = cityCenterFor(city, extra) ?? [lat, lng];
   const dLat = lat - center[0];
   const dLng = lng - center[1];
   const angle = Math.atan2(dLat, dLng); // radians: 0=E, π/2=N
@@ -254,6 +268,18 @@ export function StuttgartMap({ selectedCity, selectedCategory: externalCategory,
   }, []);
 
 
+  // All active Feyrn cities → every event (incl. house parties) gets a map position in its own city.
+  const { data: cityCoords } = useQuery({
+    queryKey: ['city-coords'],
+    staleTime: 60 * 60_000,
+    queryFn: async (): Promise<CityCoords> => {
+      const { data } = await supabase.from('cities').select('name, latitude, longitude').eq('is_active', true);
+      const out: CityCoords = {};
+      (data ?? []).forEach((c) => { if (c.latitude != null && c.longitude != null) out[c.name.toLowerCase()] = [c.latitude, c.longitude]; });
+      return out;
+    },
+  });
+
   // House parties the current user has been accepted into → real address visible
   const { data: acceptedHouseParties } = useQuery({
     queryKey: ['accepted-house-parties', profile?.id],
@@ -263,8 +289,7 @@ export function StuttgartMap({ selectedCity, selectedCategory: externalCategory,
         .from('event_attendees')
         .select('event_id')
         .eq('user_id', profile?.id ?? '')
-        .eq('status', 'going')
-        .eq('host_accepted', true);
+        .or('status.eq.accepted,host_accepted.is.true');
       if (error) throw error;
       return new Set((data || []).map(r => r.event_id));
     },
@@ -382,7 +407,7 @@ export function StuttgartMap({ selectedCity, selectedCategory: externalCategory,
         if (event.latitude && event.longitude) {
           coords = [event.latitude, event.longitude];
         } else {
-          coords = getEventCoordinates(event.city, event.address);
+          coords = getEventCoordinates(event.city, event.address, cityCoords);
         }
         if (!coords) return null;
 
@@ -391,7 +416,7 @@ export function StuttgartMap({ selectedCity, selectedCategory: externalCategory,
 
         // Privacy: fuzz house parties unless user is accepted
         if (event.category === 'house_party' && !acceptedHouseParties?.has(event.id)) {
-          const fuzzed = fuzzHouseParty(coords[0], coords[1], event.city);
+          const fuzzed = fuzzHouseParty(coords[0], coords[1], event.city, cityCoords);
           coords = fuzzed.coords;
         }
 
@@ -413,7 +438,7 @@ export function StuttgartMap({ selectedCity, selectedCategory: externalCategory,
       .filter(Boolean);
 
     return { type: 'FeatureCollection' as const, features };
-  }, [matchingEvents, effectiveCity, acceptedHouseParties, searchArea, heatById]);
+  }, [matchingEvents, effectiveCity, acceptedHouseParties, searchArea, heatById, cityCoords]);
 
   // Build venue markers
   const venueMarkers = useMemo(() => {
@@ -449,13 +474,13 @@ export function StuttgartMap({ selectedCity, selectedCategory: externalCategory,
       .map(event => {
         let coords: [number, number] | null = null;
         if (event.latitude && event.longitude) coords = [event.latitude, event.longitude];
-        else coords = getEventCoordinates(event.city, event.address);
+        else coords = getEventCoordinates(event.city, event.address, cityCoords);
         if (!coords) return null;
         if (effectiveCity && effectiveCity !== 'Alle' && event.city?.toLowerCase() !== effectiveCity.toLowerCase()) return null;
         const isPrivateHouseParty = event.category === 'house_party' && !acceptedHouseParties?.has(event.id);
         let directionLabel: string | null = null;
         if (isPrivateHouseParty) {
-          const fuzzed = fuzzHouseParty(coords[0], coords[1], event.city);
+          const fuzzed = fuzzHouseParty(coords[0], coords[1], event.city, cityCoords);
           coords = fuzzed.coords;
           directionLabel = fuzzed.label;
         }
@@ -464,7 +489,7 @@ export function StuttgartMap({ selectedCity, selectedCategory: externalCategory,
         return { ...event, coords, isPrivateHouseParty, directionLabel };
       })
       .filter(Boolean) as any[];
-  }, [matchingEvents, effectiveCity, selectedCategory, searchLower, searchCity, acceptedHouseParties, searchArea]);
+  }, [matchingEvents, effectiveCity, selectedCategory, searchLower, searchCity, acceptedHouseParties, searchArea, cityCoords]);
 
   const visibleMoments = (hasContentFilters(filters) ? [] : (momentXPosts || [])).filter(post =>
     post.latitude !== null && post.longitude !== null && isInMapArea(post.latitude, post.longitude, searchArea));

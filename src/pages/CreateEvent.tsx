@@ -11,6 +11,7 @@ import { useCreateEvent } from '@/hooks/useEvents';
 import { useAuth } from '@/contexts/AuthContext';
 import { useProfile } from '@/hooks/useProfile';
 import { useVenueActivation } from '@/hooks/useVenueActivation';
+import { setEventPrivateAddress } from '@/hooks/useEventPrivateAddress';
 import { FirstActionShareModal } from '@/components/share/FirstActionShareModal';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
@@ -47,6 +48,10 @@ const eventSchema = z.object({
   music_genres: z.array(z.string()).default([]),
   visibility: z.enum(['public', 'private']),
   min_age: z.number().int().min(0).max(30).optional(),
+  // House party only: exact address, stored privately (host + accepted guests), never in the public event.
+  private_address: z.string().max(300).optional(),
+}).refine((data) => data.category !== 'house_party' || (data.private_address?.trim().length ?? 0) >= 5, {
+  message: 'Bitte gib die genaue Adresse an – nur Gäste, denen du zusagst, sehen sie.', path: ['private_address'],
 }).refine((data) => {
   const [h, m] = data.starts_at_time.split(':').map(Number);
   const dt = new Date(data.starts_at);
@@ -70,7 +75,7 @@ type Step = 1 | 2 | 3;
 const STEP_TITLES: Record<Step, string> = { 1: 'Neues Event', 2: 'Location', 3: 'Cover & Details' };
 const STEP_FIELDS: Record<1 | 2, (keyof EventFormData)[]> = {
   1: ['name', 'category', 'starts_at', 'starts_at_time'],
-  2: ['location_name', 'city', 'area'],
+  2: ['location_name', 'city', 'area', 'private_address'],
 };
 
 const startOfDay = (d: Date) => { const x = new Date(d); x.setHours(0, 0, 0, 0); return x; };
@@ -232,6 +237,11 @@ export default function CreateEvent() {
           ? { latitude: ownedVenue.latitude, longitude: ownedVenue.longitude }
           : {}),
       });
+      // House party: the exact address goes to the private place (host + accepted guests only).
+      if (data.category === 'house_party' && data.private_address?.trim() && newEvent?.id) {
+        try { await setEventPrivateAddress(newEvent.id, data.private_address.trim()); }
+        catch { toast({ variant: 'destructive', title: 'Adresse nicht gespeichert', description: 'Das Event ist erstellt, aber die private Adresse fehlt. Schick sie akzeptierten Gästen bitte per Nachricht.' }); }
+      }
       if (invitedFollowers.length > 0 && newEvent?.id) {
         const invitations = invitedFollowers.map((userId) => ({ event_id: newEvent.id, user_id: userId, status: 'invited' as const }));
         await supabase.from('event_attendees').insert(invitations);
@@ -362,6 +372,7 @@ export default function CreateEvent() {
                       ))}
                     </div>
                     <p className="text-xs text-muted-foreground">{field.value === 'public' ? 'Alle sehen dein Event auf der Karte und in Events.' : 'Nur Eingeladene sehen dein Event.'}</p>
+                    {category === 'house_party' && <p className="text-xs text-muted-foreground" data-testid="event-house-party-request-hint">🏠 Hausparty: Gäste fragen an – du entscheidest, wer kommt.</p>}
                   </FormItem>
                 )} />
               </div>
@@ -397,14 +408,24 @@ export default function CreateEvent() {
                     <FormLabel>{category === 'house_party' ? 'Stadtteil' : 'Adresse / Gebiet'}</FormLabel>
                     <FormControl><Input placeholder={category === 'house_party' ? 'z. B. Stuttgart-West' : 'z. B. Königstraße 12'} {...field} /></FormControl>
                     {category === 'house_party' && (
-                      <p className="flex items-start gap-1.5 text-xs text-muted-foreground" data-testid="event-house-party-hint">
-                        <Info weight="fill" className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
-                        Gib hier nur den Stadtteil an – die genaue Adresse schickst du akzeptierten Gästen über „Gäste“.
-                      </p>
+                      <p className="text-xs text-muted-foreground">Öffentlich sichtbar. Auf der Karte erscheint deine Party nur ungefähr in dieser Gegend.</p>
                     )}
                     <FormMessage />
                   </FormItem>
                 )} />
+                {category === 'house_party' && (
+                  <FormField control={form.control} name="private_address" render={({ field }) => (
+                    <FormItem className="rounded-2xl border border-primary/30 bg-primary/5 p-4" data-testid="event-private-address">
+                      <FormLabel className="flex items-center gap-1.5"><Lock weight="fill" className="h-4 w-4 text-primary" />Genaue Adresse</FormLabel>
+                      <FormControl><Input placeholder="Straße, Hausnummer, ggf. Klingel/Etage" autoComplete="street-address" {...field} value={field.value ?? ''} /></FormControl>
+                      <p className="flex items-start gap-1.5 text-xs text-muted-foreground" data-testid="event-house-party-hint">
+                        <Info weight="fill" className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
+                        Nur du und Gäste, deren Anfrage du annimmst, sehen die Adresse. Alle anderen sehen nur Stadtteil und Stadt.
+                      </p>
+                      <FormMessage />
+                    </FormItem>
+                  )} />
+                )}
               </div>
             )}
 
