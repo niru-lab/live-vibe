@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient, useInfiniteQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import { cityOrFilter } from '@/lib/feedCity';
 import { useProfile } from './useProfile';
 import type { Tables, TablesInsert } from '@/integrations/supabase/types';
 
@@ -169,9 +170,17 @@ export type FeedMode = 'all' | 'city' | 'onsite';
 const PAGE_SIZE = 20;
 
 /** Paged feed (cursor = created_at). Authors come in the same query (one join, no N+1). */
-export const useInfinitePosts = (opts: { city?: string; mode: FeedMode; myCity?: string | null }) => {
+/**
+ * "Meine Stadt" = public posts from every city the user picked at sign-up (`myCities`).
+ * "Vor Ort" = on-site verified posts from the city the user is in right now (`currentCity`).
+ * Without cities / a current city the query stays off — the feed shows a hint instead of everything.
+ */
+export const useInfinitePosts = (opts: { city?: string; mode: FeedMode; myCities?: string[]; currentCity?: string | null }) => {
+  const myCities = opts.myCities ?? [];
+  const enabled = opts.mode === 'city' ? myCities.length > 0 : opts.mode === 'onsite' ? !!opts.currentCity : true;
   return useInfiniteQuery({
-    queryKey: ['posts', 'infinite', opts.city ?? null, opts.mode, opts.myCity ?? null],
+    queryKey: ['posts', 'infinite', opts.city ?? null, opts.mode, opts.mode === 'city' ? myCities.join('|') : null, opts.mode === 'onsite' ? opts.currentCity ?? null : null],
+    enabled,
     initialPageParam: null as string | null,
     queryFn: async ({ pageParam }) => {
       let query = supabase
@@ -186,9 +195,9 @@ export const useInfinitePosts = (opts: { city?: string; mode: FeedMode; myCity?:
         .order('created_at', { ascending: false })
         .limit(PAGE_SIZE);
       if (pageParam) query = query.lt('created_at', pageParam);
-      const city = opts.mode === 'city' ? opts.myCity : opts.city;
-      if (city) query = query.ilike('city', `%${city}%`);
-      if (opts.mode === 'onsite') query = query.eq('on_site_verified', true);
+      if (opts.mode === 'city') query = query.or(cityOrFilter(myCities));
+      else if (opts.mode === 'onsite') query = query.eq('on_site_verified', true).or(cityOrFilter([opts.currentCity!]));
+      else if (opts.city) query = query.ilike('city', `%${opts.city}%`);
       // Blocked users are filtered server-side by the posts policy (can_see_user).
       const { data, error } = await query;
       if (error) throw error;

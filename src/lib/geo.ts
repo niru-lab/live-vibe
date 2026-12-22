@@ -65,3 +65,18 @@ export function deniedLocationHint(): string {
   if (Capacitor.getPlatform() === 'android') return 'Öffne Einstellungen → Apps → Feyrn → Berechtigungen → Standort.';
   return 'Erlaube den Standort in den Website-Einstellungen deines Browsers (Schloss-Symbol neben der Adresse).';
 }
+
+/**
+ * Opens Feyrn's page in the iPhone/Android settings (for a location permission that was denied before —
+ * the app may not ask again). Returns false where that is not possible (browser).
+ */
+export function openAppSettings(): boolean {
+  if (Capacitor.getPlatform() !== 'ios') return false;
+  try {
+    // UIApplication.openSettingsURLString — Capacitor hands non-web schemes to the system.
+    window.location.href = 'app-settings:';
+    return true;
+  } catch {
+    return false;
+  }
+}

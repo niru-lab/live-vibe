@@ -211,6 +211,13 @@
       "when": 1797899623874,
       "tag": "0029_deal_auto_nearby",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1797925736712,
+      "tag": "0030_post_city",
+      "breakpoints": true
     }
   ]
 }

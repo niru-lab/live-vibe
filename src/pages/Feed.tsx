@@ -28,6 +28,10 @@ import { OpenReviewsCard } from '@/components/reviews/OpenReviewsCard';
 import { FeedAdCard } from '@/components/feed/FeedAdCard';
 import { useFeedAds } from '@/hooks/useFeedAds';
 import { interleaveAds } from '@/lib/feedAds';
+import { FeedLocationOffHint, FeedNoCityHint, FeedNoNearbyCityHint } from '@/components/feed/FeedLocationHints';
+import { useCurrentCity } from '@/hooks/useCurrentCity';
+import { useLocationConsent } from '@/hooks/useLocationConsent';
+import { onsiteTabLabel, userFeedCities } from '@/lib/feedCity';
 
 export default function Feed() {
   const { user, loading: authLoading } = useAuth();
@@ -39,7 +43,19 @@ export default function Feed() {
   const [openPost, setOpenPost] = useState<PostWithAuthor | null>(null);
   const [mode, setMode] = useState<FeedMode>('all');
   const { data: myProfile } = useProfile();
-  const feedQuery = useInfinitePosts({ city: selectedCity === 'all' ? undefined : selectedCity, mode, myCity: myProfile?.city });
+  const myCities = useMemo(() => userFeedCities(myProfile), [myProfile]);
+  const locationConsent = useLocationConsent();
+  const locationOn = !!locationConsent.status?.enabled;
+  const currentCity = useCurrentCity(mode === 'onsite' && locationOn);
+  const onsiteCity = currentCity.data?.status === 'ok' ? currentCity.data.city : null;
+  const feedQuery = useInfinitePosts({ city: selectedCity === 'all' ? undefined : selectedCity, mode, myCities, currentCity: onsiteCity });
+  // Hint instead of posts: "Meine Stadt" without cities, "Vor Ort" without location or without a nearby city.
+  const feedHint = venueFilter ? null
+    : mode === 'city' && myCities.length === 0 ? 'no_city'
+    : mode === 'onsite' && !locationConsent.isLoading && !locationOn ? 'location_off'
+    : mode === 'onsite' && currentCity.data?.status === 'no_position' ? 'location_blocked'
+    : mode === 'onsite' && currentCity.data?.status === 'no_city' ? 'no_nearby_city'
+    : null;
   const rawPosts = useMemo(() => feedQuery.data?.pages.flat(), [feedQuery.data]);
   const postsLoading = feedQuery.isLoading;
   const sentinelRef = useRef<HTMLDivElement>(null);
@@ -132,11 +148,12 @@ export default function Feed() {
         {!venueFilter && <FeedDealsStrip />}
         {!venueFilter && (
           <div className="mb-3 flex gap-2" role="tablist" aria-label="Feed-Filter">
-            {([['all', 'Alle'], ['city', 'Meine Stadt'], ['onsite', 'Vor Ort']] as [FeedMode, string][]).map(([m, l]) => (
+            {([['all', 'Alle'], ['city', 'Meine Stadt'], ['onsite', onsiteTabLabel(onsiteCity)]] as [FeedMode, string][]).map(([m, l]) => (
               <button
                 key={m}
                 role="tab"
                 aria-selected={mode === m}
+                data-testid={`feed-tab-${m}`}
                 onClick={() => setMode(m)}
                 className={`rounded-full border px-3.5 py-1.5 text-xs font-medium transition ${mode === m ? 'border-primary bg-primary/15 text-foreground' : 'border-border/50 text-muted-foreground hover:border-primary/50'}`}
               >
@@ -145,7 +162,11 @@ export default function Feed() {
             ))}
           </div>
         )}
-        {isLoading || (!venueFilter && activationLoading) ? (
+        {feedHint === 'no_city' ? <FeedNoCityHint />
+        : feedHint === 'location_off' ? <FeedLocationOffHint />
+        : feedHint === 'location_blocked' ? <FeedLocationOffHint blocked />
+        : feedHint === 'no_nearby_city' ? <FeedNoNearbyCityHint />
+        : isLoading || (!venueFilter && activationLoading) || (mode === 'onsite' && currentCity.isLoading) ? (
           <div className="space-y-4">
             {[...Array(3)].map((_, i) => (
               <div key={i} className="space-y-3">
