@@ -3,6 +3,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useProfile } from './useProfile';
 import type { Tables, TablesInsert } from '@/integrations/supabase/types';
 import { VENUE_PUBLIC_COLUMNS } from '@/lib/venueColumns';
+import { notEndedFilter } from '@/lib/eventCard';
 
 export type Event = Tables<'events'>;
 export type EventWithCreator = Event & {
@@ -28,7 +29,8 @@ export const useEvents = (filters?: EventFilters) => {
         `)
         .eq('is_active', true)
         .eq('status', 'published')
-        .gte('starts_at', new Date().toISOString())
+        // Running events stay visible until they end (not only until they start) – e.g. 20:00–03:00.
+        .or(notEndedFilter())
         .order('starts_at', { ascending: true });
 
       if (filters?.city) {

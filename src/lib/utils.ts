@@ -17,9 +17,7 @@ export function getEventStatus(startsAt: string | Date, endsAt?: string | Date |
     if (now <= end) return { label: 'Aktiv', color: 'bg-green-500', variant: 'green' as const };
     return { label: 'Done', color: 'bg-neutral-500', variant: 'neutral' as const };
   }
-  // No end time: active on event day, done afterwards
-  const startDay = new Date(startsAt).setHours(0, 0, 0, 0);
-  const today = new Date().setHours(0, 0, 0, 0);
-  if (today === startDay) return { label: 'Aktiv', color: 'bg-green-500', variant: 'green' as const };
+  // No end time: active for 6 h after start (same window as the DB), so a party doesn't flip to "Done" at midnight
+  if (now <= start + 6 * 3600 * 1000) return { label: 'Aktiv', color: 'bg-green-500', variant: 'green' as const };
   return { label: 'Done', color: 'bg-neutral-500', variant: 'neutral' as const };
 }

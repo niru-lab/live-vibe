@@ -56,7 +56,8 @@ const eventSchema = z.object({
   const [h, m] = data.starts_at_time.split(':').map(Number);
   const dt = new Date(data.starts_at);
   dt.setHours(h, m, 0, 0);
-  return dt.getTime() > Date.now();
+  // 15 min grace: creating a 20:00 event at 20:05 (or a slow submit) must still work
+  return dt.getTime() > Date.now() - 15 * 60_000;
 }, { message: 'Datum muss in der Zukunft liegen', path: ['starts_at'] });
 
 type EventFormData = z.infer<typeof eventSchema>;

@@ -1,4 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { eventEnd } from '@/lib/eventCard';
 import { supabase } from '@/integrations/supabase/client';
 import { useProfile } from './useProfile';
 
@@ -86,7 +87,8 @@ export const useMyUpcomingParticipations = () => {
         .order('created_at', { ascending: false });
       if (error) throw error;
       const now = Date.now();
-      return (data || []).filter((r: any) => r.event && new Date(r.event.starts_at).getTime() > now - 3 * 3600 * 1000);
+      // Keep accepted/requested events until they actually end (e.g. 20:00–03:00), not 3 h after start.
+      return (data || []).filter((r: any) => r.event && eventEnd(r.event).getTime() > now);
     },
     enabled: !!profile,
   });

@@ -50,3 +50,35 @@ describe('Event card: social line', () => {
     assert.equal(socialLine({ going: 0, interested: 0 }, false), null);
   });
 });
+
+describe('Events over midnight (20:00–03:00)', async () => {
+  const { isEventOnDay, notEndedFilter, eventEnd } = await import('../../lib/eventCard');
+  const { getEventStatus } = await import('../../lib/utils');
+  const party = { starts_at: new Date(2026, 11, 22, 20, 0).toISOString(), ends_at: new Date(2026, 11, 23, 3, 0).toISOString() };
+  const at = (h: number, m = 0, d = 22) => new Date(2026, 11, d, h, m);
+
+  test('still live at 20:01 and 01:00, ended at 03:01', () => {
+    assert.equal(isEventLive(party, at(20, 1)), true);
+    assert.equal(isEventLive(party, at(1, 0, 23)), true);
+    assert.equal(isEventLive(party, at(3, 1, 23)), false);
+  });
+  test('"Heute" chip at 01:00 still shows the party that started yesterday 20:00', () => {
+    assert.equal(isEventOnDay(party, at(0, 0, 23), at(1, 0, 23)), true);
+    assert.equal(isEventOnDay(party, at(0, 0, 22), at(21, 0)), true);
+    // "Morgen" chip on the 22nd does not list tonight's party
+    assert.equal(isEventOnDay(party, at(0, 0, 23), at(21, 0)), false);
+  });
+  test('no end time → running 6 h, not "Done" at midnight', () => {
+    const noEnd = { starts_at: party.starts_at, ends_at: null };
+    assert.equal(eventEnd(noEnd).getTime(), at(2, 0, 23).getTime());
+    // getEventStatus uses Date.now(); check the rule via an event that started 30 min ago
+    const started = new Date(Date.now() - 30 * 60_000).toISOString();
+    assert.equal(getEventStatus(started, null).label, 'Aktiv');
+    const old = new Date(Date.now() - 7 * 3600_000).toISOString();
+    assert.equal(getEventStatus(old, null).label, 'Done');
+  });
+  test('query filter: not ended yet (end ≥ now, or no end and started < 6 h ago)', () => {
+    const f = notEndedFilter(new Date('2026-12-22T20:01:00.000Z'));
+    assert.equal(f, 'ends_at.gte."2026-12-22T20:01:00.000Z",and(ends_at.is.null,starts_at.gte."2026-12-22T14:01:00.000Z")');
+  });
+});

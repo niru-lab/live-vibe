@@ -2,13 +2,29 @@
 import { format } from 'date-fns';
 import { de } from 'date-fns/locale';
 
-const DEFAULT_DURATION_MS = 6 * 3600 * 1000;
+/** Events without an end time count as running for 6 h after start (same as the DB: coalesce(ends_at, starts_at + 6 h)). */
+export const DEFAULT_DURATION_MS = 6 * 3600 * 1000;
 
 export const eventEnd = (e: { starts_at: string; ends_at?: string | null }) =>
   e.ends_at ? new Date(e.ends_at) : new Date(new Date(e.starts_at).getTime() + DEFAULT_DURATION_MS);
 
 export const isEventLive = (e: { starts_at: string; ends_at?: string | null }, now: Date = new Date()) =>
   new Date(e.starts_at) <= now && now < eventEnd(e);
+
+/** PostgREST `or` filter: every event that has not ended yet (running or upcoming). */
+export const notEndedFilter = (now: Date = new Date()) => {
+  const nowIso = now.toISOString();
+  const cutoff = new Date(now.getTime() - DEFAULT_DURATION_MS).toISOString();
+  return `ends_at.gte."${nowIso}",and(ends_at.is.null,starts_at.gte."${cutoff}")`;
+};
+
+/** Date chip filter: an event belongs to a day if it starts that day — or it is running right now and the chip is today
+ *  (a party from 20:00 yesterday is still "Heute" at 01:00). */
+export const isEventOnDay = (e: { starts_at: string; ends_at?: string | null }, day: Date, now: Date = new Date()) => {
+  const start = new Date(e.starts_at);
+  const sameDay = (a: Date, b: Date) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+  return sameDay(start, day) || (sameDay(day, now) && isEventLive(e, now));
+};
 
 /** "Heute, 23:00" · "Morgen, 22:00" · "Fr., 28.11. · 22:00" */
 export const eventTimeLabel = (startsAt: string, now: Date = new Date()) => {

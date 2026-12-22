@@ -32,7 +32,8 @@ import { EventsPromoCard } from '@/components/events/EventsPromoCard';
 import { useRsvpCounts } from '@/hooks/useEventAttendees';
 import { useMyPosition } from '@/hooks/useMyPosition';
 import { FeyrnLogo } from '@/components/brand/FeyrnLogo';
-import { format, addDays, isSameDay } from 'date-fns';
+import { format, addDays } from 'date-fns';
+import { isEventOnDay } from '@/lib/eventCard';
 import { de } from 'date-fns/locale';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
@@ -113,7 +114,7 @@ export default function Events() {
           .toLowerCase()
           .includes(search.toLowerCase())
       ) return false;
-      if (activeDate && !isSameDay(new Date(e.starts_at), activeDate)) return false;
+      if (activeDate && !isEventOnDay(e, activeDate)) return false;
       if (category && (e.category ?? '') !== category) return false;
       if (genre) {
         const eventGenres: string[] = (e.music_genres ?? e.genres ?? []) as string[];
