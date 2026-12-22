@@ -1,7 +1,6 @@
-import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { z } from "npm:zod@3";
 import { type StripeEnv, createStripeClient } from "../_shared/stripe.ts";
-import { adminClient, callerFrom, isLiveOrigin, json } from "../_shared/business.ts";
+import { adminClient, callerFrom, corsHeaders, isLiveOrigin, json } from "../_shared/business.ts";
 
 const Body = z.object({
   venueId: z.string().uuid(),

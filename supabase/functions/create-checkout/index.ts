@@ -1,8 +1,7 @@
-import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { z } from "npm:zod@3";
 import type Stripe from "https://esm.sh/stripe@22.0.2";
 import { type StripeEnv, createStripeClient } from "../_shared/stripe.ts";
-import { adminClient, callerFrom, isAllowedReturnUrl, isLiveOrigin, json } from "../_shared/business.ts";
+import { adminClient, callerFrom, corsHeaders, isAllowedReturnUrl, isLiveOrigin, json } from "../_shared/business.ts";
 
 const Body = z.object({
   priceId: z.enum(["business_prime_monthly", "business_pro_monthly"]),
