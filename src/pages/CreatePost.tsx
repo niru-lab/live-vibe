@@ -9,6 +9,7 @@ import { useProfile } from '@/hooks/useProfile';
 import { useCreatePost } from '@/hooks/usePosts';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
+import { DetailRow, PrimaryAction, WizardHeader } from '@/components/create/WizardParts';
 import { Textarea } from '@/components/ui/textarea';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -26,31 +27,9 @@ import { useLocationConsent } from '@/hooks/useLocationConsent';
 import { takePendingPostMedia } from '@/lib/pendingPostMedia';
 import { LocationPromptSheet } from '@/components/location/LocationPromptSheet';
 import { readPosition } from '@/lib/geo';
-import { ArrowLeft, Camera, MapPin, Sparkle, Lightning, SpinnerGap, Clock, UserPlus, X, CaretDown, CaretRight, ImageSquare, PencilSimple, MusicNote, ArrowRight, Storefront } from '@phosphor-icons/react';
+import { Camera, MapPin, Sparkle, Lightning, SpinnerGap, Clock, UserPlus, X, CaretDown, ImageSquare, PencilSimple, MusicNote, ArrowRight, Storefront } from '@phosphor-icons/react';
 
 type Step = 1 | 2 | 3;
-
-/** Collapsible list row used in step 3 (location, person, music). */
-const DetailRow = ({ icon, label, badge, open, onToggle, testId, children }: {
-  icon: React.ReactNode; label: string; badge?: string | null; open: boolean; onToggle: () => void; testId: string; children: React.ReactNode;
-}) => (
-  <div className="rounded-2xl border border-border/60 bg-card">
-    <button type="button" data-testid={testId} aria-expanded={open} onClick={onToggle} className="flex w-full items-center gap-3 px-4 py-3.5 text-left">
-      <span className="text-primary">{icon}</span>
-      <span className="flex-1 truncate text-sm font-medium text-foreground">{label}</span>
-      {badge && <span className="max-w-[45%] truncate rounded-full bg-primary/15 px-2 py-0.5 text-xs font-medium text-primary">{badge}</span>}
-      {open ? <CaretDown weight="bold" className="h-4 w-4 text-muted-foreground" /> : <CaretRight weight="bold" className="h-4 w-4 text-muted-foreground" />}
-    </button>
-    {open && <div className="space-y-3 border-t border-border/50 px-4 pb-4 pt-3">{children}</div>}
-  </div>
-);
-
-/** Full-width primary action in the thumb zone. */
-const PrimaryAction = ({ children, ...props }: React.ComponentProps<typeof Button>) => (
-  <Button {...props} className="h-12 w-full rounded-2xl text-base font-semibold text-white shadow-lg disabled:opacity-50" style={{ background: 'var(--color-accent-gradient)' }}>
-    {children}
-  </Button>
-);
 
 interface TaggedPerson {
   id: string;
@@ -330,17 +309,7 @@ export default function CreatePost() {
   return (
     <AppLayout hideNav>
       <div className="flex flex-col" style={{ minHeight: '100dvh' }}>
-      <header className="sticky top-0 z-40 border-b border-border/50 bg-background/80 px-4 pb-3 backdrop-blur-xl" style={{ paddingTop: 'calc(env(safe-area-inset-top) + 12px)' }}>
-        <div className="relative flex h-10 items-center justify-center">
-          <Button variant="ghost" size="icon" className="absolute left-0" aria-label="Zurück" data-testid="wizard-back" onClick={goBack}><ArrowLeft weight="bold" className="h-5 w-5" /></Button>
-          <h1 className="font-display text-lg font-bold" data-testid="wizard-title">{stepTitle}</h1>
-        </div>
-        <div className="mt-2 flex gap-1.5" aria-label={`Schritt ${step} von 3`}>
-          {[1, 2, 3].map((n) => (
-            <div key={n} className="h-1 flex-1 rounded-full bg-muted" style={n <= step ? { background: 'var(--color-accent-gradient)' } : undefined} />
-          ))}
-        </div>
-      </header>
+      <WizardHeader title={stepTitle} step={step} onBack={goBack} />
 
       <div data-testid={isMomentX ? 'moment-x-composer' : 'post-composer'} data-step={step} className="flex flex-1 flex-col">
         {step === 1 && (

@@ -22,9 +22,9 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '
 import { Calendar } from '@/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { useToast } from '@/hooks/use-toast';
-import { MusicSelector, type MusicTrack } from '@/components/create/MusicSelector';
 import { FollowerInviteSelector } from '@/components/create/FollowerInviteSelector';
-import { ArrowLeft, MapPin, CurrencyEur, TShirt, Camera, X, Plus, MusicNote, Play, CalendarBlank, Notepad, Lock, Globe, Users, CalendarIcon } from '@phosphor-icons/react';
+import { MapPin, CurrencyEur, TShirt, Camera, MusicNote, Lock, Globe, Users, CalendarBlank, ArrowRight, CheckCircle, Info } from '@phosphor-icons/react';
+import { DetailRow, PrimaryAction, WizardHeader } from '@/components/create/WizardParts';
 import { cn } from '@/lib/utils';
 
 interface MediaItem { id: string; file: File; previewUrl: string; type: 'image' | 'video'; }
@@ -56,15 +56,34 @@ const eventSchema = z.object({
 
 type EventFormData = z.infer<typeof eventSchema>;
 
+// 'sport' stays valid in the schema/DB for old events, but isn't offered any more (nightlife focus).
 const categories = [
-  { value: 'club', label: '🎧 Club', emoji: '🎧' },
-  { value: 'house_party', label: '🏠 Hausparty', emoji: '🏠' },
-  { value: 'bar', label: '🍸 Bar', emoji: '🍸' },
-  { value: 'festival', label: '🎪 Festival', emoji: '🎪' },
-  { value: 'concert', label: '🎤 Konzert', emoji: '🎤' },
-  { value: 'sport', label: '⚽ Sport', emoji: '⚽' },
-  { value: 'other', label: '✨ Andere', emoji: '✨' },
-];
+  { value: 'club', label: 'Club', emoji: '🎧' },
+  { value: 'house_party', label: 'Hausparty', emoji: '🏠' },
+  { value: 'bar', label: 'Bar', emoji: '🍸' },
+  { value: 'festival', label: 'Festival', emoji: '🎪' },
+  { value: 'concert', label: 'Konzert', emoji: '🎤' },
+  { value: 'other', label: 'Andere', emoji: '✨' },
+] as const;
+
+type Step = 1 | 2 | 3;
+const STEP_TITLES: Record<Step, string> = { 1: 'Neues Event', 2: 'Location', 3: 'Cover & Details' };
+const STEP_FIELDS: Record<1 | 2, (keyof EventFormData)[]> = {
+  1: ['name', 'category', 'starts_at', 'starts_at_time'],
+  2: ['location_name', 'city', 'area'],
+};
+
+const startOfDay = (d: Date) => { const x = new Date(d); x.setHours(0, 0, 0, 0); return x; };
+const addDays = (d: Date, n: number) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+/** Default start: today 22:00 — or, if that has passed, the next full half hour + 30 min. */
+const defaultStart = (now = new Date()): { date: Date; time: string } => {
+  const today22 = new Date(now); today22.setHours(22, 0, 0, 0);
+  if (today22.getTime() > now.getTime()) return { date: startOfDay(now), time: '22:00' };
+  const t = new Date(now.getTime() + 30 * 60_000);
+  t.setMinutes(t.getMinutes() < 30 ? 30 : 60, 0, 0);
+  return { date: startOfDay(t), time: `${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}` };
+};
+const sameDay = (a?: Date, b?: Date) => !!a && !!b && startOfDay(a).getTime() === startOfDay(b).getTime();
 
 const GENRE_OPTIONS = ['Techno', 'House', 'Hip-Hop', 'Jazz', 'Indie', 'Pop', 'Latin', 'R&B', 'Afrobeats', 'Drum & Bass', 'Rock', 'Electronic', 'Reggaeton', 'Amapiano', 'Mixed'];
 
@@ -78,8 +97,9 @@ export default function CreateEvent() {
   const { toast } = useToast();
   const createEvent = useCreateEvent();
   const [mediaItems, setMediaItems] = useState<MediaItem[]>([]);
-  const [currentSlide, setCurrentSlide] = useState(0);
-  const [selectedMusic, setSelectedMusic] = useState<MusicTrack | null>(null);
+  const [step, setStep] = useState<Step>(1);
+  const [openRow, setOpenRow] = useState<'music' | 'entry' | 'guests' | null>(null);
+  const [datePickerOpen, setDatePickerOpen] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const { isEligible: isFirstEventPending } = useVenueActivation();
   // Post-activation share step: opened exactly once, after the first successful event publish.
@@ -105,10 +125,26 @@ export default function CreateEvent() {
     },
   });
 
+  const [initialStart] = useState(defaultStart);
   const form = useForm<EventFormData>({
     resolver: zodResolver(eventSchema),
-    defaultValues: { name: '', description: '', location_name: '', area: '', city: '', is_free: true, entry_price: 0, category: 'other', music_genres: [], starts_at_time: '22:00', ends_at_time: '04:00', visibility: 'public' },
+    defaultValues: { name: '', description: '', location_name: '', area: '', city: '', is_free: true, entry_price: 0, category: 'other', music_genres: [], starts_at: initialStart.date, starts_at_time: initialStart.time, ends_at_time: '04:00', visibility: 'public' },
   });
+
+  // A field marked invalid by "Weiter" clears its message as soon as it's fixed.
+  useEffect(() => {
+    const sub = form.watch((_v, { name }) => {
+      if (name && form.getFieldState(name as keyof EventFormData).invalid) form.trigger(name as keyof EventFormData);
+    });
+    return () => sub.unsubscribe();
+  }, [form]);
+
+  // Home city as default location city (venues get theirs from the venue below).
+  useEffect(() => {
+    const home = profile?.city?.trim();
+    if (home && home.toLowerCase() !== 'andere' && !form.getValues('city')) form.setValue('city', home);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [profile?.city]);
 
   // Apply venue defaults once when owned venue arrives — don't overwrite if user already typed
   useEffect(() => {
@@ -117,7 +153,7 @@ export default function CreateEvent() {
     const patch: Partial<EventFormData> = {};
     if (!v.location_name && ownedVenue.name) patch.location_name = ownedVenue.name;
     if (!v.area && ownedVenue.address) patch.area = ownedVenue.address;
-    if (!v.city && ownedVenue.city) patch.city = ownedVenue.city;
+    if ((!v.city || v.city === profile?.city) && ownedVenue.city) patch.city = ownedVenue.city;
     if (!v.category || v.category === 'other') {
       const c = ownedVenue.category;
       if (c === 'club' || c === 'bar') patch.category = c;
@@ -126,21 +162,36 @@ export default function CreateEvent() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ownedVenue]);
 
-  const handleFilesSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const files = event.target.files; if (!files) return;
-    const remainingSlots = 10 - mediaItems.length;
-    const newFiles = Array.from(files).slice(0, remainingSlots);
-    const newMediaItems: MediaItem[] = newFiles.map((file) => ({ id: `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`, file, previewUrl: URL.createObjectURL(file), type: file.type.startsWith('video') ? 'video' : 'image' }));
-    setMediaItems((prev) => [...prev, ...newMediaItems]);
-  };
-
-  const removeMediaItem = (id: string) => {
+  // One cover image/video (only the first media item was ever uploaded).
+  const handleCoverSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
     setMediaItems((prev) => {
-      const item = prev.find((m) => m.id === id); if (item) URL.revokeObjectURL(item.previewUrl);
-      return prev.filter((m) => m.id !== id);
+      prev.forEach((m) => URL.revokeObjectURL(m.previewUrl));
+      return [{ id: `${Date.now()}`, file, previewUrl: URL.createObjectURL(file), type: file.type.startsWith('video') ? 'video' : 'image' }];
     });
-    if (currentSlide >= mediaItems.length - 1) setCurrentSlide(Math.max(0, mediaItems.length - 2));
   };
+  const removeCover = () => setMediaItems((prev) => { prev.forEach((m) => URL.revokeObjectURL(m.previewUrl)); return []; });
+
+  const goNext = async () => {
+    if (step === 3) return;
+    const ok = await form.trigger(STEP_FIELDS[step]);
+    if (ok) setStep((step + 1) as Step);
+  };
+  const goBack = () => {
+    if (step > 1) { setStep((step - 1) as Step); return; }
+    if (window.history.length > 1) navigate(-1); else navigate('/events');
+  };
+  // A field from an earlier step is invalid on submit → jump there so the message is visible.
+  const onInvalid = (errors: Partial<Record<keyof EventFormData, unknown>>) => {
+    const keys = Object.keys(errors) as (keyof EventFormData)[];
+    if (keys.some((k) => STEP_FIELDS[1].includes(k))) setStep(1);
+    else if (keys.some((k) => STEP_FIELDS[2].includes(k))) setStep(2);
+    else if (keys.some((k) => k === 'entry_price' || k === 'min_age')) setOpenRow('entry');
+    else if (keys.some((k) => k === 'dresscode' || k === 'ends_at_time')) setOpenRow('guests');
+  };
+  const submitWith = (publish: boolean) => { publishRef.current = publish; form.handleSubmit(onSubmit, onInvalid)(); };
 
   const publishRef = useRef(true);
   const onSubmit = async (data: EventFormData) => {
@@ -198,215 +249,261 @@ export default function CreateEvent() {
     finally { setIsUploading(false); }
   };
 
+  const startsAt = form.watch('starts_at');
+  const category = form.watch('category');
+  const isFree = form.watch('is_free');
+  const genres = form.watch('music_genres') ?? [];
+  const minAge = form.watch('min_age');
+  const dresscode = form.watch('dresscode');
+  const today = startOfDay(new Date());
+  const tomorrow = addDays(today, 1);
+  const dateChip = sameDay(startsAt, today) ? 'today' : sameDay(startsAt, tomorrow) ? 'tomorrow' : 'other';
+  const cover = mediaItems[0];
+  const busy = createEvent.isPending || isUploading;
+  const toggleRow = (row: 'music' | 'entry' | 'guests') => setOpenRow((cur) => (cur === row ? null : row));
+  const setDate = (d: Date) => form.setValue('starts_at', d, { shouldValidate: form.formState.isSubmitted });
+  const chip = (on: boolean) => cn('rounded-full border px-3.5 py-2 text-sm font-medium transition-colors',
+    on ? 'border-primary bg-primary/15 text-foreground' : 'border-border/60 text-muted-foreground hover:border-primary/50');
+
   return (
     <AppLayout hideNav>
-      <div className="flex h-screen flex-col">
-        <header className="sticky top-0 z-40 flex items-center justify-between border-b border-border/50 bg-background/80 p-3 backdrop-blur-xl" style={{ paddingTop: 'calc(env(safe-area-inset-top) + 12px)' }}>
-          <div className="flex items-center gap-3"><Button variant="ghost" size="icon" onClick={() => window.history.length > 1 ? navigate(-1) : navigate('/events')}><ArrowLeft weight="thin" className="h-5 w-5" /></Button><h1 className="font-display text-lg font-bold">Neues Event</h1></div>
-        </header>
+      <div className="flex flex-col" style={{ minHeight: '100dvh' }}>
+        <WizardHeader title={STEP_TITLES[step]} step={step} onBack={goBack} />
         <Form {...form}>
-          <form data-testid="event-form" onSubmit={form.handleSubmit(onSubmit)} className="flex-1 overflow-y-auto space-y-3 p-4 pb-8">
-            {firstEventMode && (
-              <div className="rounded-2xl border border-primary/30 bg-primary/5 p-4">
-                <h2 className="text-sm font-semibold text-foreground">Dein erstes Event</h2>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  Name, Datum und Location genügen für den Start. Preise, Dresscode und Medien
-                  kannst du später jederzeit ergänzen.
-                </p>
-              </div>
-            )}
-            {/* Media upload - compact */}
-            <div className="space-y-2">
-              <div className="flex items-center justify-between"><Label className="text-sm font-semibold">Medien</Label><span className="text-xs text-muted-foreground">{mediaItems.length}/10</span></div>
-              {mediaItems.length > 0 ? (
-                <>
-                  <div className="relative h-[180px] overflow-hidden rounded-xl bg-muted">
-                    {mediaItems[currentSlide]?.type === 'video' ? <video src={mediaItems[currentSlide].previewUrl} className="h-full w-full object-cover" controls /> : <img src={mediaItems[currentSlide]?.previewUrl} alt="Event cover" className="h-full w-full object-cover" />}
-                    {mediaItems.length > 1 && (<div className="absolute bottom-2 left-1/2 flex -translate-x-1/2 gap-1.5">{mediaItems.map((_, index) => (<button key={index} type="button" onClick={() => setCurrentSlide(index)} className={cn('h-1.5 w-1.5 rounded-full transition-all', index === currentSlide ? 'bg-white w-3' : 'bg-white/50')} />))}</div>)}
-                  </div>
-                  <div className="grid grid-cols-6 gap-1.5">
-                    {mediaItems.map((item, index) => (
-                      <div key={item.id} onClick={() => setCurrentSlide(index)} className={cn('group relative aspect-square cursor-pointer overflow-hidden rounded-md', currentSlide === index && 'ring-2 ring-primary')}>
-                        {item.type === 'video' ? (<div className="relative h-full w-full"><video src={item.previewUrl} className="h-full w-full object-cover" /><Play weight="fill" className="absolute inset-0 m-auto h-3 w-3 text-white" /></div>) : <img src={item.previewUrl} alt="" className="h-full w-full object-cover" />}
-                        <button type="button" onClick={(e) => { e.stopPropagation(); removeMediaItem(item.id); }} className="absolute right-0.5 top-0.5 rounded-full bg-black/70 p-0.5 opacity-0 transition group-hover:opacity-100"><X weight="thin" className="h-3 w-3 text-white" /></button>
-                      </div>
-                    ))}
-                    {mediaItems.length < 10 && (<label className="flex aspect-square cursor-pointer items-center justify-center rounded-md border border-dashed border-border/50 bg-muted/50"><input type="file" accept="image/*,video/*" multiple className="hidden" onChange={handleFilesSelect} /><Plus weight="thin" className="h-4 w-4 text-muted-foreground" /></label>)}
-                  </div>
-                </>
-              ) : (
-                <label className="flex h-[140px] cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-border/50 bg-muted/50 transition-colors hover:border-primary/50">
-                  <input type="file" accept="image/*,video/*" multiple className="hidden" onChange={handleFilesSelect} />
-                  <Camera weight="thin" className="mb-1 h-7 w-7 text-muted-foreground" /><p className="text-sm text-muted-foreground">Foto / Video</p>
-                </label>
-              )}
-            </div>
+          <form data-testid="event-form" data-step={step} onSubmit={(e) => { e.preventDefault(); if (step < 3) goNext(); else submitWith(true); }} className="flex flex-1 flex-col">
+            {/* Combined datetime-local for tests + a11y; syncs to date + starts_at_time */}
+            <Input
+              type="datetime-local"
+              data-testid="event-datetime-input"
+              aria-label="Datum und Uhrzeit"
+              onChange={(e) => {
+                const v = e.target.value;
+                if (!v) return;
+                const [datePart, timePart] = v.split('T');
+                if (datePart) form.setValue('starts_at', new Date(datePart + 'T00:00:00'), { shouldValidate: true });
+                if (timePart) form.setValue('starts_at_time', timePart.slice(0, 5), { shouldValidate: true });
+              }}
+              className="hidden"
+            />
 
-            {/* Soundtrack - compact */}
-            <div className="rounded-xl border border-border/50 bg-card p-3">
-              <div className="flex items-center gap-2 mb-2"><MusicNote weight="thin" className="h-4 w-4 text-primary" /><h2 className="text-sm font-semibold text-foreground">Soundtrack</h2></div>
-              <MusicSelector selectedTrack={selectedMusic} onSelect={setSelectedMusic} />
-            </div>
-
-            {/* Event Details */}
-            <div className="space-y-3 rounded-xl border border-border/50 bg-card p-3">
-              <div className="flex items-center gap-2"><Notepad weight="thin" className="h-4 w-4 text-primary" /><h2 className="text-sm font-semibold text-foreground">Event-Details</h2></div>
-              <FormField control={form.control} name="name" render={({ field }) => (<FormItem><FormLabel>Event-Name *</FormLabel><FormControl><Input data-testid="event-title-input" placeholder='z.B. "Techno Mondays @ Proton"' {...field} /></FormControl><FormMessage data-testid="event-title-error" /></FormItem>)} />
-              <FormField control={form.control} name="category" render={({ field }) => (
-                <FormItem><FormLabel>Kategorie *</FormLabel><div className="grid grid-cols-4 gap-1.5">{categories.map((cat) => (<button key={cat.value} type="button" onClick={() => field.onChange(cat.value)} className={cn('flex flex-col items-center gap-0.5 rounded-lg border p-2 transition-all text-center', field.value === cat.value ? 'border-primary bg-primary/10' : 'border-border/50 hover:border-primary/50')}><span className="text-lg">{cat.emoji}</span><span className="text-[10px] font-medium leading-tight">{cat.label.split(' ')[1]}</span></button>))}</div><FormMessage /></FormItem>
-              )} />
-              <FormField control={form.control} name="music_genres" render={({ field }) => {
-                const selected = field.value ?? [];
-                const toggle = (g: string) => field.onChange(selected.includes(g) ? selected.filter((x: string) => x !== g) : [...selected, g]);
-                return (
+            {step === 1 && (
+              <div className="flex-1 space-y-5 p-4">
+                {firstEventMode && (
+                  <div className="rounded-2xl border border-primary/30 bg-primary/5 p-4">
+                    <h2 className="text-sm font-semibold text-foreground">Dein erstes Event</h2>
+                    <p className="mt-1 text-sm text-muted-foreground">Name, Datum und Location genügen für den Start. Preise, Dresscode und Cover kannst du später jederzeit ergänzen.</p>
+                  </div>
+                )}
+                <FormField control={form.control} name="name" render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="flex items-center gap-2"><MusicNote weight="thin" className="h-4 w-4" /> Genres</FormLabel>
-                    <div className="flex flex-wrap gap-1.5">
-                      {GENRE_OPTIONS.map((g) => {
-                        const sel = selected.includes(g);
-                        return (
-                          <button key={g} type="button" onClick={() => toggle(g)}
-                            className={cn('rounded-full border px-3 py-1 text-xs font-medium transition-all',
-                              sel ? 'border-primary bg-primary/15 text-primary' : 'border-border/50 text-muted-foreground hover:border-primary/50')}>
-                            {g}
-                          </button>
-                        );
-                      })}
+                    <FormLabel>Event-Name</FormLabel>
+                    <FormControl><Input data-testid="event-title-input" placeholder='z. B. „Rooftop Techno Night“' className="h-12 text-base" {...field} /></FormControl>
+                    <FormMessage data-testid="event-title-error" />
+                  </FormItem>
+                )} />
+
+                <FormField control={form.control} name="category" render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Kategorie</FormLabel>
+                    <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]" data-testid="event-category-pills">
+                      {categories.map((c) => (
+                        <button key={c.value} type="button" onClick={() => field.onChange(c.value)} aria-pressed={field.value === c.value}
+                          data-testid={`event-category-${c.value}`} className={cn(chip(field.value === c.value), 'shrink-0')}>
+                          {c.emoji} {c.label}
+                        </button>
+                      ))}
                     </div>
                     <FormMessage />
                   </FormItem>
-                );
-              }} />
-              <FormField control={form.control} name="description" render={({ field }) => (<FormItem><FormLabel>Beschreibung</FormLabel><FormControl><Textarea placeholder="Erzähle mehr über dein Event..." className="min-h-[60px]" {...field} /></FormControl><FormMessage /></FormItem>)} />
-            </div>
-
-            {/* Location */}
-            <div className="space-y-3 rounded-xl border border-border/50 bg-card p-3">
-              <div className="flex items-center gap-2"><MapPin weight="thin" className="h-4 w-4 text-primary" /><h2 className="text-sm font-semibold text-foreground">Location</h2></div>
-              <FormField control={form.control} name="city" render={({ field }) => (<FormItem><FormLabel>Stadt *</FormLabel><FormControl><Input placeholder="z.B. Stuttgart" {...field} /></FormControl><FormMessage /></FormItem>)} />
-              <FormField control={form.control} name="location_name" render={({ field }) => (<FormItem><FormLabel>Location Name *</FormLabel><FormControl><Input placeholder="z.B. Proton The Club" {...field} /></FormControl><FormMessage /></FormItem>)} />
-              <FormField control={form.control} name="area" render={({ field }) => (<FormItem><FormLabel>Adresse / Gebiet *</FormLabel><FormControl><Input placeholder="z.B. Königstraße 12" {...field} /></FormControl><FormMessage /></FormItem>)} />
-            </div>
-
-            {/* Date & Time */}
-            <div className="space-y-3 rounded-xl border border-border/50 bg-card p-3">
-              <div className="flex items-center gap-2"><CalendarBlank weight="thin" className="h-4 w-4 text-primary" /><h2 className="text-sm font-semibold text-foreground">Datum & Uhrzeit</h2></div>
-              {/* Combined datetime-local for tests + a11y; syncs to date + starts_at_time */}
-              <Input
-                type="datetime-local"
-                data-testid="event-datetime-input"
-                aria-label="Datum und Uhrzeit"
-                onChange={(e) => {
-                  const v = e.target.value;
-                  if (!v) return;
-                  const [datePart, timePart] = v.split('T');
-                  if (datePart) form.setValue('starts_at', new Date(datePart + 'T00:00:00'), { shouldValidate: true });
-                  if (timePart) form.setValue('starts_at_time', timePart.slice(0, 5), { shouldValidate: true });
-                }}
-                className="hidden"
-              />
-              <FormField control={form.control} name="starts_at" render={({ field }) => (
-                <FormItem className="flex flex-col">
-                  <FormLabel>Datum *</FormLabel>
-                  <Popover>
-                    <PopoverTrigger asChild>
-                      <FormControl>
-                        <Button
-                          variant="outline"
-                          className={cn(
-                            "w-full justify-start text-left font-normal",
-                            !field.value && "text-muted-foreground"
-                          )}
-                        >
-                          <CalendarIcon weight="thin" className="mr-2 h-4 w-4" />
-                          {field.value ? (
-                            format(field.value, "PPP", { locale: de })
-                          ) : (
-                            <span>Datum wählen</span>
-                          )}
-                        </Button>
-                      </FormControl>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-auto p-0" align="start">
-                      <Calendar
-                        mode="single"
-                        selected={field.value}
-                        onSelect={field.onChange}
-                        disabled={(date) => date < new Date(new Date().setHours(0, 0, 0, 0))}
-                        initialFocus
-                        className="pointer-events-auto"
-                      />
-                    </PopoverContent>
-                  </Popover>
-                  <FormMessage data-testid="event-date-error" />
-                </FormItem>
-              )} />
-              <div className="grid grid-cols-2 gap-3">
-                <FormField control={form.control} name="starts_at_time" render={({ field }) => (
-                  <FormItem><FormLabel>Start *</FormLabel><FormControl><Input type="time" {...field} /></FormControl><FormMessage /></FormItem>
                 )} />
-                <FormField control={form.control} name="ends_at_time" render={({ field }) => (
-                  <FormItem><FormLabel>Ende</FormLabel><FormControl><Input type="time" {...field} /></FormControl><FormMessage /></FormItem>
+
+                <FormField control={form.control} name="starts_at" render={() => (
+                  <FormItem>
+                    <FormLabel>Wann?</FormLabel>
+                    <div className="flex flex-wrap gap-2">
+                      <button type="button" className={chip(dateChip === 'today')} onClick={() => setDate(today)} data-testid="event-date-today">Heute</button>
+                      <button type="button" className={chip(dateChip === 'tomorrow')} onClick={() => setDate(tomorrow)} data-testid="event-date-tomorrow">Morgen</button>
+                      <Popover open={datePickerOpen} onOpenChange={setDatePickerOpen}>
+                        <PopoverTrigger asChild>
+                          <button type="button" className={cn(chip(dateChip === 'other'), 'flex items-center gap-1.5')} data-testid="event-date-other">
+                            <CalendarBlank weight="bold" className="h-4 w-4" />
+                            {dateChip === 'other' && startsAt ? format(startsAt, 'EEE, d. MMM', { locale: de }) : 'Datum…'}
+                          </button>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-auto p-0" align="start">
+                          <Calendar mode="single" selected={startsAt}
+                            onSelect={(d) => { if (d) { setDate(d); setDatePickerOpen(false); } }}
+                            disabled={(date) => date < today} initialFocus className="pointer-events-auto" />
+                        </PopoverContent>
+                      </Popover>
+                    </div>
+                    <FormMessage data-testid="event-date-error" />
+                  </FormItem>
+                )} />
+
+                <FormField control={form.control} name="starts_at_time" render={({ field }) => (
+                  <FormItem className="flex items-center justify-between gap-3 space-y-0 rounded-2xl border border-border/60 bg-card px-4 py-2.5">
+                    <FormLabel className="text-sm">Startzeit</FormLabel>
+                    <FormControl><Input type="time" className="w-28 text-center" data-testid="event-start-time" {...field} /></FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )} />
+
+                <FormField control={form.control} name="visibility" render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Sichtbarkeit</FormLabel>
+                    <div className="grid grid-cols-2 gap-1 rounded-2xl bg-muted p-1" role="radiogroup" data-testid="event-visibility-toggle">
+                      {([['public', 'Öffentlich', Globe], ['private', 'Privat', Lock]] as const).map(([v, l, Icon]) => (
+                        <button key={v} type="button" role="radio" aria-checked={field.value === v} onClick={() => field.onChange(v)} data-testid={`event-visibility-${v}`}
+                          className={cn('flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-sm font-medium transition-colors',
+                            field.value === v ? 'bg-primary/15 text-foreground ring-1 ring-primary' : 'text-muted-foreground')}>
+                          <Icon weight={field.value === v ? 'fill' : 'regular'} className="h-4 w-4" />{l}
+                        </button>
+                      ))}
+                    </div>
+                    <p className="text-xs text-muted-foreground">{field.value === 'public' ? 'Alle sehen dein Event auf der Karte und in Events.' : 'Nur Eingeladene sehen dein Event.'}</p>
+                  </FormItem>
                 )} />
               </div>
-            </div>
+            )}
 
-            {/* Visibility */}
-            <div className="space-y-3 rounded-xl border border-border/50 bg-card p-3">
-              <div className="flex items-center gap-2"><Globe weight="thin" className="h-4 w-4 text-primary" /><h2 className="text-sm font-semibold text-foreground">Sichtbarkeit</h2></div>
-              <FormField control={form.control} name="visibility" render={({ field }) => (
-                <FormItem className="flex flex-row items-center justify-between rounded-lg border p-2.5">
-                  <div className="space-y-0.5">
-                    <FormLabel className="text-sm flex items-center gap-2">
-                      {field.value === 'public' ? <><Globe weight="thin" className="h-4 w-4" /> Öffentlich</> : <><Lock weight="thin" className="h-4 w-4" /> Privat (nur Eingeladene)</>}
-                    </FormLabel>
-                  </div>
-                  <FormControl>
-                    <Switch
-                      data-testid="event-visibility-toggle"
-                      checked={field.value === 'public'}
-                      onCheckedChange={(checked) => field.onChange(checked ? 'public' : 'private')}
-                    />
-                  </FormControl>
-                </FormItem>
-              )} />
-            </div>
+            {step === 2 && (
+              <div className="flex-1 space-y-4 p-4">
+                {ownedVenue && (
+                  <button type="button" data-testid="event-my-spot"
+                    onClick={() => {
+                      form.setValue('location_name', ownedVenue.name, { shouldValidate: true });
+                      if (ownedVenue.address) form.setValue('area', ownedVenue.address, { shouldValidate: true });
+                      if (ownedVenue.city) form.setValue('city', ownedVenue.city, { shouldValidate: true });
+                    }}
+                    className={cn('flex w-full items-center gap-3 rounded-2xl border p-4 text-left transition-colors',
+                      form.watch('location_name') === ownedVenue.name ? 'border-primary bg-primary/10' : 'border-border/60 bg-card')}>
+                    <MapPin weight="fill" className="h-5 w-5 shrink-0 text-primary" />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate font-semibold">Mein Spot: {ownedVenue.name}</p>
+                      <p className="truncate text-xs text-muted-foreground">{[ownedVenue.address, ownedVenue.city].filter(Boolean).join(', ')}</p>
+                    </div>
+                    {form.watch('location_name') === ownedVenue.name && <CheckCircle weight="fill" className="h-5 w-5 shrink-0 text-green-500" />}
+                  </button>
+                )}
+                <FormField control={form.control} name="location_name" render={({ field }) => (
+                  <FormItem><FormLabel>Location Name</FormLabel><FormControl><Input placeholder={category === 'house_party' ? 'z. B. Hausparty bei Tim' : 'z. B. Proton The Club'} {...field} /></FormControl><FormMessage /></FormItem>
+                )} />
+                <FormField control={form.control} name="city" render={({ field }) => (
+                  <FormItem><FormLabel>Stadt</FormLabel><FormControl><Input placeholder="z. B. Stuttgart" {...field} /></FormControl><FormMessage /></FormItem>
+                )} />
+                <FormField control={form.control} name="area" render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>{category === 'house_party' ? 'Stadtteil' : 'Adresse / Gebiet'}</FormLabel>
+                    <FormControl><Input placeholder={category === 'house_party' ? 'z. B. Stuttgart-West' : 'z. B. Königstraße 12'} {...field} /></FormControl>
+                    {category === 'house_party' && (
+                      <p className="flex items-start gap-1.5 text-xs text-muted-foreground" data-testid="event-house-party-hint">
+                        <Info weight="fill" className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
+                        Gib hier nur den Stadtteil an – die genaue Adresse schickst du akzeptierten Gästen über „Gäste“.
+                      </p>
+                    )}
+                    <FormMessage />
+                  </FormItem>
+                )} />
+              </div>
+            )}
 
-            {/* Gästeliste */}
-            <div className="space-y-3 rounded-xl border border-border/50 bg-card p-3">
-              <FollowerInviteSelector selectedIds={invitedFollowers} onSelectionChange={setInvitedFollowers} />
-            </div>
+            {step === 3 && (
+              <div className="flex-1 space-y-3 p-4">
+                <div className="relative aspect-video w-full overflow-hidden rounded-2xl border border-white/10 bg-zinc-950" data-testid="event-cover">
+                  {cover ? (
+                    <>
+                      {cover.type === 'video'
+                        ? <video src={cover.previewUrl} className="h-full w-full object-cover" controls playsInline />
+                        : <img src={cover.previewUrl} alt="Event-Cover" className="h-full w-full object-cover" />}
+                      <div className="absolute bottom-3 right-3 flex gap-2">
+                        <button type="button" onClick={removeCover} className="rounded-full bg-black/60 px-3 py-1.5 text-xs font-medium text-white backdrop-blur" data-testid="event-cover-remove">Entfernen</button>
+                        <label className="cursor-pointer rounded-full bg-black/60 px-3 py-1.5 text-xs font-medium text-white backdrop-blur">
+                          <input type="file" accept="image/*,video/*" className="hidden" onChange={handleCoverSelect} />Cover ändern
+                        </label>
+                      </div>
+                    </>
+                  ) : (
+                    <label className="flex h-full cursor-pointer flex-col items-center justify-center gap-2 text-zinc-300">
+                      <input type="file" accept="image/*,video/*" className="hidden" onChange={handleCoverSelect} data-testid="event-cover-input" />
+                      <Camera weight="thin" className="h-8 w-8" />
+                      <span className="text-sm font-medium">Cover hinzufügen</span>
+                      <span className="text-xs text-zinc-500">optional · Foto oder Video</span>
+                    </label>
+                  )}
+                </div>
 
-            {/* Entry & Info */}
-            <div className="space-y-3 rounded-xl border border-border/50 bg-card p-3">
-              <div className="flex items-center gap-2"><CurrencyEur weight="thin" className="h-4 w-4 text-primary" /><h2 className="text-sm font-semibold text-foreground">Eintritt & Infos</h2></div>
-              <FormField control={form.control} name="is_free" render={({ field }) => (<FormItem className="flex flex-row items-center justify-between rounded-lg border p-2.5"><div className="space-y-0.5"><FormLabel className="text-sm">Kostenlos</FormLabel></div><FormControl><Switch checked={field.value} onCheckedChange={field.onChange} /></FormControl></FormItem>)} />
-              {!form.watch('is_free') && (<FormField control={form.control} name="entry_price" render={({ field }) => (<FormItem><FormLabel>Preis (€)</FormLabel><FormControl><Input type="number" {...field} onChange={e => field.onChange(parseFloat(e.target.value))} /></FormControl><FormMessage /></FormItem>)} />)}
-              <FormField control={form.control} name="min_age" render={({ field }) => (<FormItem><FormLabel>Mindestalter (optional)</FormLabel><FormControl><Input type="number" inputMode="numeric" placeholder="z.B. 18" value={field.value ?? ''} onChange={e => field.onChange(e.target.value === '' ? undefined : parseInt(e.target.value, 10))} /></FormControl><p className="text-[11px] text-muted-foreground">Jüngere Nutzer sehen dein Event nicht.</p><FormMessage /></FormItem>)} />
-              <FormField control={form.control} name="dresscode" render={({ field }) => (<FormItem><FormLabel className="flex items-center gap-2"><TShirt weight="thin" className="h-4 w-4" /> Dresscode</FormLabel><FormControl><Input placeholder="z.B. All Black, Casual..." {...field} /></FormControl><FormMessage /></FormItem>)} />
+                <FormField control={form.control} name="description" render={({ field }) => (
+                  <FormItem><FormControl><Textarea aria-label="Beschreibung" placeholder="Beschreibung – was erwartet deine Gäste?" className="min-h-[80px] rounded-xl" {...field} /></FormControl><FormMessage /></FormItem>
+                )} />
+
+                <DetailRow testId="row-music" icon={<MusicNote weight="bold" className="h-5 w-5" />} label="Musik & Genres"
+                  badge={genres.length ? genres.slice(0, 2).join(', ') + (genres.length > 2 ? ` +${genres.length - 2}` : '') : null}
+                  open={openRow === 'music'} onToggle={() => toggleRow('music')}>
+                  <FormField control={form.control} name="music_genres" render={({ field }) => {
+                    const selected = field.value ?? [];
+                    const toggle = (g: string) => field.onChange(selected.includes(g) ? selected.filter((x: string) => x !== g) : [...selected, g]);
+                    return (
+                      <div className="flex flex-wrap gap-1.5">
+                        {GENRE_OPTIONS.map((g) => (
+                          <button key={g} type="button" onClick={() => toggle(g)} aria-pressed={selected.includes(g)}
+                            className={cn('rounded-full border px-3 py-1 text-xs font-medium transition-all',
+                              selected.includes(g) ? 'border-primary bg-primary/15 text-primary' : 'border-border/50 text-muted-foreground hover:border-primary/50')}>
+                            {g}
+                          </button>
+                        ))}
+                      </div>
+                    );
+                  }} />
+                </DetailRow>
+
+                <DetailRow testId="row-entry" icon={<CurrencyEur weight="bold" className="h-5 w-5" />} label="Eintritt & Mindestalter"
+                  badge={[isFree ? 'Kostenlos' : `${form.watch('entry_price') ?? 0} €`, minAge ? `ab ${minAge}` : null].filter(Boolean).join(' · ')}
+                  open={openRow === 'entry'} onToggle={() => toggleRow('entry')}>
+                  <FormField control={form.control} name="is_free" render={({ field }) => (
+                    <FormItem className="flex flex-row items-center justify-between space-y-0"><FormLabel className="text-sm">Kostenlos</FormLabel><FormControl><Switch checked={field.value} onCheckedChange={field.onChange} /></FormControl></FormItem>
+                  )} />
+                  {!isFree && (
+                    <FormField control={form.control} name="entry_price" render={({ field }) => (
+                      <FormItem><FormLabel>Preis an der Abendkasse (€)</FormLabel><FormControl><Input type="number" inputMode="decimal" {...field} onChange={(e) => field.onChange(parseFloat(e.target.value))} /></FormControl><FormMessage /></FormItem>
+                    )} />
+                  )}
+                  <FormField control={form.control} name="min_age" render={({ field }) => (
+                    <FormItem><FormLabel>Mindestalter (optional)</FormLabel><FormControl><Input type="number" inputMode="numeric" placeholder="z. B. 18" value={field.value ?? ''} onChange={(e) => field.onChange(e.target.value === '' ? undefined : parseInt(e.target.value, 10))} /></FormControl><p className="text-[11px] text-muted-foreground">Jüngere Nutzer sehen dein Event nicht.</p><FormMessage /></FormItem>
+                  )} />
+                </DetailRow>
+
+                <DetailRow testId="row-guests" icon={<Users weight="bold" className="h-5 w-5" />} label="Follower, Dresscode & Ende"
+                  badge={[invitedFollowers.length ? `${invitedFollowers.length} eingeladen` : null, dresscode || null].filter(Boolean).join(' · ') || null}
+                  open={openRow === 'guests'} onToggle={() => toggleRow('guests')}>
+                  <FollowerInviteSelector selectedIds={invitedFollowers} onSelectionChange={setInvitedFollowers} />
+                  <FormField control={form.control} name="dresscode" render={({ field }) => (
+                    <FormItem><FormLabel className="flex items-center gap-2"><TShirt weight="thin" className="h-4 w-4" /> Dresscode</FormLabel><FormControl><Input placeholder="z. B. All Black, Casual…" {...field} /></FormControl><FormMessage /></FormItem>
+                  )} />
+                  <FormField control={form.control} name="ends_at_time" render={({ field }) => (
+                    <FormItem className="flex items-center justify-between gap-3 space-y-0"><FormLabel className="text-sm">Ende (optional)</FormLabel><FormControl><Input type="time" className="w-28 text-center" {...field} /></FormControl><FormMessage /></FormItem>
+                  )} />
+                </DetailRow>
+              </div>
+            )}
+
+            {/* Thumb zone */}
+            <div className="sticky bottom-0 z-30 space-y-1 border-t border-border/50 bg-background/90 px-4 pt-3 backdrop-blur-xl pb-[calc(env(safe-area-inset-bottom)+12px)]">
+              {step < 3 ? (
+                <PrimaryAction type="button" onClick={goNext} data-testid="wizard-next">Weiter <ArrowRight weight="bold" className="ml-2 h-4 w-4" /></PrimaryAction>
+              ) : (
+                <>
+                  <PrimaryAction type="button" data-testid="event-submit-btn" onClick={() => submitWith(true)} disabled={busy}>
+                    {isUploading ? 'Lädt…' : 'Event veröffentlichen 🔥'}
+                  </PrimaryAction>
+                  <Button type="button" variant="ghost" className="w-full text-muted-foreground" disabled={busy} onClick={() => submitWith(false)} data-testid="event-draft-btn">
+                    Als Entwurf speichern
+                  </Button>
+                </>
+              )}
             </div>
           </form>
         </Form>
-        {/* Sticky bottom submit button */}
-        <div className="sticky bottom-0 z-40 border-t border-border/50 bg-background/95 backdrop-blur-xl p-3">
-          <Button
-            type="button"
-            variant="ghost"
-            className="mb-2 w-full"
-            disabled={createEvent.isPending || isUploading}
-            onClick={() => { publishRef.current = false; form.handleSubmit(onSubmit)(); }}
-          >
-            Als Entwurf speichern
-          </Button>
-          <Button
-            data-testid="event-submit-btn"
-            onClick={() => { publishRef.current = true; form.handleSubmit(onSubmit)(); }}
-            className="w-full rounded-2xl bg-[hsl(var(--neon-purple))] hover:bg-[hsl(var(--neon-purple))]/90 text-white py-6 text-base font-semibold"
-            disabled={createEvent.isPending || isUploading}
-          >
-            {isUploading ? 'Lädt...' : 'Event erstellen'}
-          </Button>
-        </div>
       </div>
 
       <FirstActionShareModal
