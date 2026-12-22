@@ -37,10 +37,6 @@ export default function Profile() {
   // Bar staff (guest accounts invited by a venue) get a shortcut to the scanner.
   const { data: scanVenues } = useScanVenues();
   const staffVenues = isVenue ? [] : (scanVenues ?? []);
-  const showDeals = () => {
-    setTab('deals');
-    requestAnimationFrame(() => document.querySelector('[data-testid="profile-deals-tab"]')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
-  };
 
   if (!authLoading && !user) {
     return (
@@ -100,7 +96,7 @@ export default function Profile() {
           </div>
         </header>
         <div className="px-4 pb-24">
-          <ProfileHeader profile={profile || null} isLoading={isLoading} followersCount={followStats?.followers || 0} followingCount={followStats?.following || 0} postsCount={postsCount || 0} dealsCount={profile ? dealsCount : undefined} onDealsClick={showDeals} />
+          <ProfileHeader profile={profile || null} isLoading={isLoading} followersCount={followStats?.followers || 0} followingCount={followStats?.following || 0} postsCount={postsCount || 0} />
           {profile && (
             <ReferralProgressCard
               profileId={profile.id}
