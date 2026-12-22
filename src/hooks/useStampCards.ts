@@ -15,18 +15,9 @@ type StampFunctions = {
   scan_stamp_code: { Args: { _venue_id: string; _code: string }; Returns: StampScanResult[] };
   venue_stamp_card_stats: { Args: { _venue_id: string }; Returns: StampCardStats[] };
 };
-type StampTables = {
-  venue_stamp_cards: {
-    Row: StampCard & { created_at: string; updated_at: string; created_by: string | null };
-    Insert: never;
-    Update: never;
-    Relationships: [];
-  };
-};
 type StampDatabase = Omit<Database, 'public'> & {
-  public: Omit<Database['public'], 'Functions' | 'Tables'> & {
-    Functions: Database['public']['Functions'] & StampFunctions;
-    Tables: Database['public']['Tables'] & StampTables;
+  public: Omit<Database['public'], 'Functions'> & {
+    Functions: Omit<Database['public']['Functions'], keyof StampFunctions> & StampFunctions;
   };
 };
 const stampClient = supabase as unknown as SupabaseClient<StampDatabase>;

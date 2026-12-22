@@ -673,6 +673,60 @@ export type Database = {
           },
         ]
       }
+      deal_nearby_nudges: {
+        Row: {
+          created_at: string
+          night: string
+          offer_id: string | null
+          profile_id: string
+          venue_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          night: string
+          offer_id?: string | null
+          profile_id: string
+          venue_id: string
+        }
+        Update: {
+          created_at?: string
+          night?: string
+          offer_id?: string | null
+          profile_id?: string
+          venue_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "deal_nearby_nudges_offer_id_fkey"
+            columns: ["offer_id"]
+            isOneToOne: false
+            referencedRelation: "venue_offers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "deal_nearby_nudges_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "deal_nearby_nudges_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "public_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "deal_nearby_nudges_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       deal_scans: {
         Row: {
           activation_id: string | null
@@ -1125,6 +1179,33 @@ export type Database = {
             columns: ["profile_id"]
             isOneToOne: false
             referencedRelation: "public_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      event_private_locations: {
+        Row: {
+          address: string
+          event_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          address: string
+          event_id: string
+          updated_at?: string
+        }
+        Update: {
+          address?: string
+          event_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "event_private_locations_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: true
+            referencedRelation: "events"
             referencedColumns: ["id"]
           },
         ]
@@ -2690,6 +2771,194 @@ export type Database = {
           },
         ]
       }
+      stamp_card_members: {
+        Row: {
+          card_id: string
+          created_at: string
+          id: string
+          last_stamp_at: string | null
+          last_stamp_night: string | null
+          profile_id: string
+          qr_token: string
+          short_code: string
+          stamps: number
+        }
+        ComputedFields: never
+        Insert: {
+          card_id: string
+          created_at?: string
+          id?: string
+          last_stamp_at?: string | null
+          last_stamp_night?: string | null
+          profile_id: string
+          qr_token: string
+          short_code: string
+          stamps?: number
+        }
+        Update: {
+          card_id?: string
+          created_at?: string
+          id?: string
+          last_stamp_at?: string | null
+          last_stamp_night?: string | null
+          profile_id?: string
+          qr_token?: string
+          short_code?: string
+          stamps?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "stamp_card_members_card_id_fkey"
+            columns: ["card_id"]
+            isOneToOne: false
+            referencedRelation: "venue_stamp_cards"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stamp_card_members_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stamp_card_members_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "public_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      stamp_card_rewards: {
+        Row: {
+          earned_at: string
+          id: string
+          member_id: string
+          qr_token: string
+          redeemed_at: string | null
+          redeemed_by: string | null
+          reward: string
+          short_code: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          earned_at?: string
+          id?: string
+          member_id: string
+          qr_token: string
+          redeemed_at?: string | null
+          redeemed_by?: string | null
+          reward: string
+          short_code: string
+          status?: string
+        }
+        Update: {
+          earned_at?: string
+          id?: string
+          member_id?: string
+          qr_token?: string
+          redeemed_at?: string | null
+          redeemed_by?: string | null
+          reward?: string
+          short_code?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "stamp_card_rewards_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "stamp_card_members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stamp_card_rewards_redeemed_by_fkey"
+            columns: ["redeemed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stamp_card_rewards_redeemed_by_fkey"
+            columns: ["redeemed_by"]
+            isOneToOne: false
+            referencedRelation: "public_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      stamp_scans: {
+        Row: {
+          card_id: string | null
+          created_at: string
+          id: string
+          member_id: string | null
+          result: string
+          scanned_by: string | null
+          scanner_user_id: string | null
+          venue_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          card_id?: string | null
+          created_at?: string
+          id?: string
+          member_id?: string | null
+          result: string
+          scanned_by?: string | null
+          scanner_user_id?: string | null
+          venue_id: string
+        }
+        Update: {
+          card_id?: string | null
+          created_at?: string
+          id?: string
+          member_id?: string | null
+          result?: string
+          scanned_by?: string | null
+          scanner_user_id?: string | null
+          venue_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "stamp_scans_card_id_fkey"
+            columns: ["card_id"]
+            isOneToOne: false
+            referencedRelation: "venue_stamp_cards"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stamp_scans_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "stamp_card_members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stamp_scans_scanned_by_fkey"
+            columns: ["scanned_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stamp_scans_scanned_by_fkey"
+            columns: ["scanned_by"]
+            isOneToOne: false
+            referencedRelation: "public_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stamp_scans_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       subscriptions: {
         Row: {
           cancel_at_period_end: boolean
@@ -3213,6 +3482,7 @@ export type Database = {
       }
       venue_offers: {
         Row: {
+          auto_nearby: boolean
           category: string
           conditions: string | null
           created_at: string
@@ -3234,6 +3504,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          auto_nearby?: boolean
           category?: string
           conditions?: string | null
           created_at?: string
@@ -3254,6 +3525,7 @@ export type Database = {
           venue_id: string
         }
         Update: {
+          auto_nearby?: boolean
           category?: string
           conditions?: string | null
           created_at?: string
@@ -3500,6 +3772,68 @@ export type Database = {
           },
         ]
       }
+      venue_stamp_cards: {
+        Row: {
+          category: string
+          created_at: string
+          created_by: string | null
+          id: string
+          min_age: number | null
+          reward: string
+          stamps_required: number
+          status: string
+          updated_at: string
+          venue_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          category?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          min_age?: number | null
+          reward: string
+          stamps_required: number
+          status?: string
+          updated_at?: string
+          venue_id: string
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          min_age?: number | null
+          reward?: string
+          stamps_required?: number
+          status?: string
+          updated_at?: string
+          venue_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "venue_stamp_cards_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "venue_stamp_cards_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "public_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "venue_stamp_cards_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       venue_waitlist: {
         Row: {
           created_at: string
@@ -3682,6 +4016,7 @@ export type Database = {
           venue_name: string
         }[]
       }
+      activate_stamp_card: { Args: { _card_id: string }; Returns: string }
       ad_age_group: { Args: { _age: number }; Returns: string }
       ad_candidates: {
         Args: { _profile_id: string }
@@ -3863,6 +4198,11 @@ export type Database = {
         Returns: boolean
       }
       can_scan_venue: { Args: { _venue_id: string }; Returns: boolean }
+      can_scan_venue_as: {
+        Args: { _profile_id: string; _venue_id: string }
+        Returns: boolean
+      }
+      can_see_event_private: { Args: { _event_id: string }; Returns: boolean }
       can_see_user: {
         Args: { target_id: string; viewer_id: string }
         Returns: boolean
@@ -3876,7 +4216,19 @@ export type Database = {
         Args: { target_id: string; viewer_id: string }
         Returns: boolean
       }
+      canonical_city: { Args: { _name: string }; Returns: string }
       chat_request_status: { Args: { _a: string; _b: string }; Returns: string }
+      check_nearby_deals: {
+        Args: { _lat: number; _lng: number }
+        Returns: {
+          display_text: string
+          distance_m: number
+          offer_id: string
+          title: string
+          venue_id: string
+          venue_name: string
+        }[]
+      }
       claim_deal: {
         Args: { _offer_id: string }
         Returns: {
@@ -3947,6 +4299,7 @@ export type Database = {
           post_count: number
         }[]
       }
+      event_private_address: { Args: { _event_id: string }; Returns: string }
       event_visible_attendees: {
         Args: { _event_id: string }
         Returns: string[]
@@ -3967,6 +4320,7 @@ export type Database = {
       feed_live_deals: {
         Args: Record<PropertyKey, never>
         Returns: {
+          auto_nearby: boolean
           category: string
           conditions: string | null
           created_at: string
@@ -4094,6 +4448,35 @@ export type Database = {
           venue_name: string
         }[]
       }
+      my_stamp_cards: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          card_id: string
+          card_status: string
+          category: string
+          last_stamp_at: string
+          member_id: string
+          qr_token: string
+          reward: string
+          reward_earned_at: string
+          reward_id: string
+          reward_qr_token: string
+          reward_short_code: string
+          reward_text: string
+          rewards_redeemed: number
+          short_code: string
+          stamped_tonight: boolean
+          stamps: number
+          stamps_required: number
+          venue_id: string
+          venue_image_url: string
+          venue_name: string
+        }[]
+      }
+      nearest_city: {
+        Args: { _lat: number; _lng: number; _max_km?: number }
+        Returns: string
+      }
       nightlife_night: { Args: { _ts: string }; Returns: string }
       offer_activation_count: { Args: { _offer_id: string }; Returns: number }
       offers_remaining: {
@@ -4162,6 +4545,17 @@ export type Database = {
         Args: { _batch_id: string; _details?: string; _reason: string }
         Returns: undefined
       }
+      resolve_post_city: {
+        Args: {
+          _author_id: string
+          _event_id: string
+          _lat: number
+          _lng: number
+          _posted_as_venue_id: string
+          _venue_id: string
+        }
+        Returns: string
+      }
       respond_card_batch: {
         Args: { _accept: boolean; _batch_id: string }
         Returns: string
@@ -4169,6 +4563,29 @@ export type Database = {
       review_report_counts_as_guest: {
         Args: { _reporter: string; _venue_id: string }
         Returns: boolean
+      }
+      save_stamp_card: {
+        Args: {
+          _category: string
+          _reward: string
+          _stamps_required: number
+          _venue_id: string
+        }
+        Returns: string
+      }
+      scan_stamp_code: {
+        Args: { _code: string; _venue_id: string }
+        Returns: {
+          at: string
+          guest_avatar_url: string
+          guest_display_name: string
+          guest_username: string
+          open_rewards: number
+          result: string
+          reward: string
+          stamps: number
+          stamps_required: number
+        }[]
       }
       send_card_batch: {
         Args: {
@@ -4182,9 +4599,17 @@ export type Database = {
       }
       send_review_digests: { Args: Record<PropertyKey, never>; Returns: number }
       set_account_type: { Args: { _type: string }; Returns: undefined }
+      set_event_private_address: {
+        Args: { _address: string; _event_id: string }
+        Returns: undefined
+      }
       set_location_enabled: {
         Args: { _enabled: boolean; _source?: string }
         Returns: boolean
+      }
+      set_stamp_card_status: {
+        Args: { _card_id: string; _status: string }
+        Returns: undefined
       }
       skip_venue_review: { Args: { _invitation_id: string }; Returns: number }
       start_venue_business: { Args: { _venue_id: string }; Returns: undefined }
@@ -4344,6 +4769,17 @@ export type Database = {
           review_id: string
         }[]
       }
+      venue_stamp_card_stats: {
+        Args: { _venue_id: string }
+        Returns: {
+          members: number
+          recent: Json
+          rewards_earned: number
+          rewards_redeemed: number
+          stamps_7d: number
+          stamps_total: number
+        }[]
+      }
       verify_post_location: {
         Args: { _lat: number; _lng: number; _post_id: string }
         Returns: boolean
@@ -4381,6 +4817,7 @@ export type Database = {
         | "bell_deal"
         | "review_request"
         | "review_reply"
+        | "deal_nearby"
       outbox_status: "pending" | "processing" | "done" | "failed"
       post_type: "normal" | "moment_x"
       profile_type: "user" | "club" | "organizer" | "eventer"
@@ -4561,6 +4998,7 @@ export const Constants = {
         "bell_deal",
         "review_request",
         "review_reply",
+        "deal_nearby",
       ],
       outbox_status: ["pending", "processing", "done", "failed"],
       post_type: ["normal", "moment_x"],

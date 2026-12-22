@@ -1,0 +1,1 @@
+COMMENT ON FUNCTION public.queue_personal_push() IS 'Queues a personal_push outbox event for event invitations, host decisions and nearby-deal notifications.';

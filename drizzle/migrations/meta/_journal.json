@@ -232,6 +232,13 @@
       "when": 1797980395830,
       "tag": "0032_personal_push",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1797980769020,
+      "tag": "0033_apply_pending_0027_0032",
+      "breakpoints": true
     }
   ]
 }
