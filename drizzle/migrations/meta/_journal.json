@@ -204,6 +204,13 @@
       "when": 1797898186446,
       "tag": "0028_stamp_cards",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1797899623874,
+      "tag": "0029_deal_auto_nearby",
+      "breakpoints": true
     }
   ]
 }

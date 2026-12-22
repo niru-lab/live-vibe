@@ -66,6 +66,10 @@ export function notificationText(type: string, username: string): string {
       return `Du bist aufgestiegen! 🚀`;
     case 'moment_x_trending':
       return `Dein Moment X trendet 🔥`;
+    case 'bell_deal':
+      return `Neuer Live-Deal 🔥`;
+    case 'deal_nearby':
+      return `Deal in deiner Nähe 📍`;
     default:
       return `${username} hat eine Aktion ausgeführt`;
   }

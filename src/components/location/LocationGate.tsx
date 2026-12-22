@@ -5,6 +5,7 @@ import { useProfile } from '@/hooks/useProfile';
 import { useLocationConsent } from '@/hooks/useLocationConsent';
 import { useAppOpenTracker } from '@/hooks/useAppOpenTracker';
 import { useEventPresence } from '@/hooks/useEventPresence';
+import { useNearbyDeals } from '@/hooks/useNearbyDeals';
 import {
   loadReminderState, markReminderDismissed, markReminderShown, reminderAllowed, saveReminderState,
 } from '@/lib/locationReminder';
@@ -55,7 +56,9 @@ export const LocationGate = () => {
 
   useAppOpenTracker(user?.id, onSecondOpen);
   // Presence pings run app-wide (foreground only) as soon as the user opted in.
-  useEventPresence(ready && consent.enabled);
+  // Automated deals of followed venues within 500 m reuse the same foreground position.
+  const checkNearbyDeals = useNearbyDeals();
+  useEventPresence(ready && consent.enabled, checkNearbyDeals);
 
   const acceptStart = async () => { await consent.enable('start_sheet'); };
   const declineStart = async () => { await consent.disable('start_sheet'); };

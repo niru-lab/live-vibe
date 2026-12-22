@@ -308,3 +308,40 @@ export const useFeedLiveDeals = () => {
     },
   });
 };
+
+// ── Deals automatisieren (migration 0029) ─────────────────────────────────────────
+// Kept out of OFFER_COLUMNS on purpose: guests' deal lists must keep working even before the
+// migration is applied. Read and written only in the owner's deal form.
+type AutoNearbyClient = {
+  from: (table: 'venue_offers') => {
+    select: (columns: 'auto_nearby') => {
+      eq: (column: 'id', value: string) => { maybeSingle: () => PromiseLike<{ data: { auto_nearby: boolean } | null; error: unknown }> };
+    };
+    update: (patch: { auto_nearby: boolean }) => { eq: (column: 'id', value: string) => PromiseLike<{ error: unknown }> };
+  };
+};
+const autoClient = supabase as unknown as AutoNearbyClient;
+
+/** Owner form: is "Automatisch an Follower in der Nähe senden" on for this deal? */
+export const useOfferAutoNearby = (offerId: string | null | undefined) =>
+  useQuery({
+    queryKey: ['offer-auto-nearby', offerId],
+    enabled: !!offerId,
+    retry: false,
+    queryFn: async (): Promise<boolean> => {
+      const { data, error } = await autoClient.from('venue_offers').select('auto_nearby').eq('id', offerId!).maybeSingle();
+      if (error) return false;
+      return !!data?.auto_nearby;
+    },
+  });
+
+export const useSetOfferAutoNearby = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, enabled }: { id: string; enabled: boolean }) => {
+      const { error } = await autoClient.from('venue_offers').update({ auto_nearby: enabled }).eq('id', id);
+      if (error) throw error;
+    },
+    onSuccess: (_r, v) => qc.invalidateQueries({ queryKey: ['offer-auto-nearby', v.id] }),
+  });
+};

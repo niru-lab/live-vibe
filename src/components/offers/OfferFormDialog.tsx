@@ -1,14 +1,15 @@
-import { useRef, useState } from 'react';
-import { ImageSquare, Trash } from '@phosphor-icons/react';
+import { useEffect, useRef, useState } from 'react';
+import { ImageSquare, MapPinLine, Trash } from '@phosphor-icons/react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/contexts/AuthContext';
 import { useMyEvents } from '@/hooks/useEvents';
-import { useCreateOffer, useUpdateOffer } from '@/hooks/useVenueOffers';
+import { useCreateOffer, useOfferAutoNearby, useSetOfferAutoNearby, useUpdateOffer } from '@/hooks/useVenueOffers';
 import { supabase } from '@/integrations/supabase/client';
 import { DealTicket } from './DealTicket';
 import {
@@ -94,6 +95,11 @@ export const OfferFormDialog = ({ venueId, offer, open, onOpenChange }: OfferFor
   const { data: myEvents = [] } = useMyEvents();
   const create = useCreateOffer();
   const update = useUpdateOffer();
+  const setAutoNearby = useSetOfferAutoNearby();
+  const { data: savedAutoNearby } = useOfferAutoNearby(offer?.id);
+  // "Automatisch an Follower in der Nähe senden" (migration 0029); saved separately from the deal itself.
+  const [autoNearby, setAutoNearbyDraft] = useState(false);
+  useEffect(() => { if (savedAutoNearby !== undefined) setAutoNearbyDraft(savedAutoNearby); }, [savedAutoNearby]);
   const [draft, setDraft] = useState<OfferDraft>(() => (offer ? fromOffer(offer) : emptyDraft()));
   const [step, setStep] = useState(0);
   const [timePreset, setTimePreset] = useState<TimePreset>(offer ? 'custom' : 'tonight');
@@ -175,12 +181,15 @@ export const OfferFormDialog = ({ venueId, offer, open, onOpenChange }: OfferFor
       conditions: draft.conditions.trim() || null,
     };
     try {
-      if (offer) await update.mutateAsync({ id: offer.id, patch: payload });
-      else await create.mutateAsync(payload);
+      const saved = offer ? await update.mutateAsync({ id: offer.id, patch: payload }) : await create.mutateAsync(payload);
+      if (saved?.id && autoNearby !== (savedAutoNearby ?? false)) {
+        try { await setAutoNearby.mutateAsync({ id: saved.id, enabled: autoNearby }); }
+        catch { toast({ title: 'Deal gespeichert', description: 'Die Automatik konnte nicht gespeichert werden. Bitte später nochmal einschalten.', variant: 'destructive' }); }
+      }
       toast({ title: status === 'active' ? 'Deal ist live 🔥' : 'Als Entwurf gespeichert' });
       onOpenChange(false);
       setStep(0);
-      if (!offer) setDraft(emptyDraft());
+      if (!offer) { setDraft(emptyDraft()); setAutoNearbyDraft(false); }
     } catch (e) {
       const message = e instanceof Error ? e.message : 'Unbekannter Fehler';
       toast({
@@ -320,6 +329,16 @@ export const OfferFormDialog = ({ venueId, offer, open, onOpenChange }: OfferFor
                   </button>
                 )}
               </div>
+              <div className="flex items-start justify-between gap-3 rounded-xl border border-primary/30 bg-primary/5 p-3">
+                <div className="flex gap-2.5">
+                  <MapPinLine weight="fill" className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
+                  <div>
+                    <Label htmlFor="deal-auto-nearby" className="text-sm font-semibold">Automatisch an Follower in der Nähe senden</Label>
+                    <p className="mt-0.5 text-xs text-muted-foreground">Wer dir folgt und die App im Umkreis von 500 m öffnet, bekommt während der Laufzeit einmal pro Abend eine Mitteilung – nur mit Standort und Mitteilungen an.</p>
+                  </div>
+                </div>
+                <Switch id="deal-auto-nearby" checked={autoNearby} onCheckedChange={setAutoNearbyDraft} data-testid="deal-auto-nearby" />
+              </div>
               <div>
                 <Label>Wie viele insgesamt?</Label>
                 <div className="mt-2 flex flex-wrap gap-2">
@@ -355,6 +374,7 @@ export const OfferFormDialog = ({ venueId, offer, open, onOpenChange }: OfferFor
               <ul className="space-y-1 rounded-xl bg-muted/40 p-3 text-[11px] text-muted-foreground">
                 <li>• Sichtbar auf deinem Profil unter „Deals“, solange er läuft.</li>
                 <li>• Alle mit Glocke 🔔 bekommen sofort eine Mitteilung (nur verifizierte Spots).</li>
+                {autoNearby && <li data-testid="deal-auto-nearby-note">• 📍 Follower in deiner Nähe (500 m) bekommen automatisch eine Mitteilung, sobald sie die App öffnen.</li>}
                 <li>• Jeder Gast kann ihn 1× aktivieren und bekommt einen QR-Code – den scannst du vor Ort.</li>
               </ul>
               {errors.length > 0 && (

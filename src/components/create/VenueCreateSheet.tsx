@@ -34,7 +34,7 @@ export const VenueCreateSheet = ({ open, onOpenChange }: VenueCreateSheetProps) 
         : 'Angebot für heute – Mitteilungen an deine Follower starten, sobald dein Spot verifiziert ist',
     },
     { id: 'event', icon: Confetti, title: 'Event', description: 'Erstelle ein Event mit allen Details', onClick: () => go('/events/create') },
-    { id: 'scan', icon: QrCode, title: 'Deal scannen', description: 'QR-Code eines Gasts einlösen · Barkeeper einladen', onClick: () => go('/scan') },
+    { id: 'scan', icon: QrCode, title: 'Deal scannen', description: 'Deal-QR einlösen · Stempel vergeben · Barkeeper einladen', onClick: () => go('/scan') },
   ];
 
   return (
