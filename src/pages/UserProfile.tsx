@@ -1,6 +1,7 @@
 import { toast } from '@/hooks/use-toast';
 import { BellButton } from '@/components/profile/BellButton';
 import { VenueDealsList } from '@/components/offers/VenueDealsList';
+import { VenueStampCardSection } from '@/components/stamps/VenueStampCardSection';
 import { VenueRatingBadge, VenueReviewsPanel } from '@/components/reviews/VenueRating';
 import { useVenueByOwner, useVenueDeals } from '@/hooks/useVenueOffers';
 import { useEffect, useState } from 'react';
@@ -236,7 +237,10 @@ export default function UserProfile() {
           {isVenueAccount && section === 'reviews' ? (
             <VenueReviewsPanel venueId={ownerVenue?.id} venueName={ownerVenue?.name} />
           ) : isVenueAccount && section === 'deals' ? (
-            <VenueDealsList venueId={ownerVenue?.id} venueName={ownerVenue?.name} />
+            <div className="space-y-5">
+              <VenueStampCardSection venueId={ownerVenue?.id} venueName={ownerVenue?.name} venueImageUrl={ownerVenue?.image_url} />
+              <VenueDealsList venueId={ownerVenue?.id} venueName={ownerVenue?.name} />
+            </div>
           ) : (
           /* Posts grid */
           <div>

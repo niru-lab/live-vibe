@@ -67,6 +67,7 @@ const BusinessLayout = lazy(() => import("./components/business/BusinessLayout")
 const BusinessPlans = lazy(() => import("./pages/business/BusinessPlans"));
 const BusinessDashboard = lazy(() => import("./pages/business/BusinessDashboard"));
 const BusinessAds = lazy(() => import("./pages/business/BusinessAds"));
+const BusinessStampCard = lazy(() => import("./pages/business/BusinessStampCard"));
 const BusinessCheckoutReturn = lazy(() => import("./pages/business/BusinessCheckoutReturn"));
 const BusinessUnderConstruction = lazy(() => import("./pages/business/BusinessUnderConstruction"));
 // Until launch, published hosts see the under-construction page; previews stay open.
@@ -127,6 +128,7 @@ const App = () => (
                         <Route path="/business/plans" element={<BusinessPlans />} />
                         <Route path="/business/dashboard" element={<BusinessDashboard />} />
                         <Route path="/business/ads" element={<BusinessAds />} />
+                        <Route path="/business/stamps" element={<BusinessStampCard />} />
                         <Route path="/business/checkout/return" element={<BusinessCheckoutReturn />} />
                       </Route>
                     </Route>

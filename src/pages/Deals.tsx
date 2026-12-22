@@ -3,6 +3,7 @@ import { ArrowLeft } from '@phosphor-icons/react';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { Button } from '@/components/ui/button';
 import { DealWallet } from '@/components/offers/DealWallet';
+import { MyStampCards } from '@/components/stamps/MyStampCards';
 
 /** The user's private deal wallet (also reachable from the profile "Deals" tab and after activating). */
 export default function Deals() {
@@ -20,7 +21,10 @@ export default function Deals() {
             <p className="text-xs text-muted-foreground">Nur für dich sichtbar · auch ohne Netz verfügbar</p>
           </div>
         </header>
-        <DealWallet focusId={params.get('focus')} />
+        <div className="space-y-6">
+          <MyStampCards />
+          <DealWallet focusId={params.get('focus')} />
+        </div>
       </div>
     </AppLayout>
   );

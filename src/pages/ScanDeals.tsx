@@ -12,7 +12,9 @@ import {
   useAcceptStaffInvite, useCreateStaffInvite, useRedeemDeal, useRemoveStaff, useScanVenues, useVenueStaff,
   type RedeemResult,
 } from '@/hooks/useDealWallet';
-import { normalizeScanInput, scanMessage, shouldProcessScan, staffInviteLink } from '@/lib/dealScan';
+import { scanMessage, shouldProcessScan, staffInviteLink } from '@/lib/dealScan';
+import { useScanStampCode } from '@/hooks/useStampCards';
+import { parseScanCode, stampScanMessage, type StampScanResult } from '@/lib/stampCards';
 import { cn } from '@/lib/utils';
 
 /** Owner: invite and remove bar staff (scan-only access). */
@@ -69,6 +71,8 @@ export default function ScanDeals() {
   const [params, setParams] = useSearchParams();
   const { data: venues, isLoading } = useScanVenues();
   const redeem = useRedeemDeal();
+  const stampScan = useScanStampCode();
+  const [stampResult, setStampResult] = useState<StampScanResult | null>(null);
   const accept = useAcceptStaffInvite();
   const [venueId, setVenueId] = useState<string | null>(null);
   const [manual, setManual] = useState('');
@@ -83,22 +87,36 @@ export default function ScanDeals() {
   const venue = venues?.find((v) => v.venue_id === venueId);
 
   const submit = useCallback((raw: string) => {
-    if (!venueId || redeem.isPending) return;
-    const code = normalizeScanInput(raw);
-    if (!code) { toast.error('Das ist kein Feyrn-Deal-Code.'); return; }
+    if (!venueId || redeem.isPending || stampScan.isPending) return;
+    const parsed = parseScanCode(raw);
+    if (!parsed) { toast.error('Das ist kein Feyrn-Code.'); return; }
+    const { code } = parsed;
     const now = Date.now();
     if (!shouldProcessScan(code, lastScan.current, now)) return;
     lastScan.current = { value: code, at: now };
+    const onScanError = (e: unknown) => toast.error(String(e instanceof Error ? e.message : (e as { message?: string })?.message ?? e).includes('too_many_attempts')
+      ? 'Zu viele falsche Codes. Bitte kurz warten.' : 'Scan fehlgeschlagen. Netz prüfen und nochmal versuchen.');
+    // Stempelkarte: stamp ('S…') or reward ('R…').
+    if (parsed.kind === 'stamp') {
+      stampScan.mutate({ venueId, code }, {
+        onSuccess: (r) => {
+          setStampResult(r);
+          setManual('');
+          try { navigator.vibrate?.(stampScanMessage(r.result).ok ? 80 : [60, 60, 60]); } catch { /* not supported */ }
+        },
+        onError: onScanError,
+      });
+      return;
+    }
     redeem.mutate({ venueId, code }, {
       onSuccess: (r) => {
         setResult(r);
         setManual('');
         try { navigator.vibrate?.(r.result === 'ok' ? 80 : [60, 60, 60]); } catch { /* not supported */ }
       },
-      onError: (e) => toast.error(String(e instanceof Error ? e.message : e).includes('too_many_attempts')
-        ? 'Zu viele falsche Codes. Bitte kurz warten.' : 'Scan fehlgeschlagen. Netz prüfen und nochmal versuchen.'),
+      onError: onScanError,
     });
-  }, [venueId, redeem]);
+  }, [venueId, redeem, stampScan]);
 
   const acceptInvite = () => {
     accept.mutate(inviteCode, {
@@ -108,6 +126,7 @@ export default function ScanDeals() {
   };
 
   const msg = result ? scanMessage(result.result) : null;
+  const stampMsg = stampResult ? stampScanMessage(stampResult.result) : null;
 
   return (
     <AppLayout>
@@ -117,7 +136,7 @@ export default function ScanDeals() {
             <ArrowLeft weight="bold" className="h-4 w-4" />
           </Button>
           <div className="min-w-0">
-            <h1 className="text-lg font-bold">Deals scannen</h1>
+            <h1 className="text-lg font-bold">Deals & Stempel scannen</h1>
             {venue && <p className="truncate text-xs text-muted-foreground">{venue.venue_name}{venue.is_staff_only ? ' · Barkeeper' : ''}</p>}
           </div>
         </header>
@@ -149,12 +168,12 @@ export default function ScanDeals() {
               </div>
             )}
 
-            <QrScanner onDecode={submit} paused={!!result || redeem.isPending} />
+            <QrScanner onDecode={submit} paused={!!result || !!stampResult || redeem.isPending || stampScan.isPending} />
 
             <form className="mt-4 flex gap-2" onSubmit={(e) => { e.preventDefault(); submit(manual); }}>
               <Input value={manual} onChange={(e) => setManual(e.target.value.toUpperCase())} placeholder="Code eingeben, z. B. K7Q-4M2"
-                className="font-mono uppercase" maxLength={9} inputMode="text" autoCapitalize="characters" data-testid="scan-manual-input" />
-              <Button type="submit" disabled={!manual.trim() || redeem.isPending}>Prüfen</Button>
+                className="font-mono uppercase" maxLength={10} inputMode="text" autoCapitalize="characters" data-testid="scan-manual-input" />
+              <Button type="submit" disabled={!manual.trim() || redeem.isPending || stampScan.isPending}>Prüfen</Button>
             </form>
 
             {!venue?.is_staff_only && <StaffManager venueId={venueId} venueName={venue?.venue_name ?? ''} />}
@@ -184,6 +203,37 @@ export default function ScanDeals() {
               )}
               <p className="mt-2 text-sm text-muted-foreground">{msg.hint}</p>
               <Button className="mt-6 w-full" size="lg" onClick={() => setResult(null)} data-testid="scan-next">Nächster Scan</Button>
+            </div>
+          )}
+        </SheetContent>
+      </Sheet>
+
+      {/* Stempelkarte result */}
+      <Sheet open={!!stampResult} onOpenChange={(o) => { if (!o) setStampResult(null); }}>
+        <SheetContent side="bottom" className={cn('rounded-t-3xl border-t-4', stampMsg?.ok ? 'border-green-500' : 'border-destructive')}>
+          <SheetHeader className="sr-only"><SheetTitle>Stempel-Ergebnis</SheetTitle></SheetHeader>
+          {stampResult && stampMsg && (
+            <div className="flex flex-col items-center pb-6 pt-2 text-center" data-testid={`stamp-result-${stampResult.result}`}>
+              {stampMsg.ok ? <CheckCircle weight="fill" className="h-20 w-20 text-green-500" /> : <XCircle weight="fill" className="h-20 w-20 text-destructive" />}
+              <p className="mt-2 text-2xl font-black">{stampMsg.title}</p>
+              {stampResult.result === 'reward_redeemed' || stampResult.result === 'reward_already_redeemed' ? (
+                stampResult.reward && <p className="mt-2 text-lg font-bold">{stampResult.reward}</p>
+              ) : stampResult.stamps_required != null && (
+                <p className="mt-2 text-lg font-bold">
+                  {stampResult.result === 'reward_earned' ? `Belohnung: ${stampResult.reward}` : `${stampResult.stamps}/${stampResult.stamps_required} Stempel`}
+                </p>
+              )}
+              {(stampResult.guest_display_name || stampResult.guest_username) && (
+                <div className="mt-3 flex items-center gap-2">
+                  {stampResult.guest_avatar_url && <img src={stampResult.guest_avatar_url} alt="" className="h-8 w-8 rounded-full object-cover" />}
+                  <span className="text-sm font-medium">{stampResult.guest_display_name || `@${stampResult.guest_username}`}</span>
+                </div>
+              )}
+              {stampResult.result === 'already_stamped' && stampResult.at && (
+                <p className="mt-1 text-xs text-muted-foreground">Gestempelt um {new Date(stampResult.at).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}</p>
+              )}
+              <p className="mt-2 text-sm text-muted-foreground">{stampMsg.hint}</p>
+              <Button className="mt-6 w-full" size="lg" onClick={() => setStampResult(null)} data-testid="stamp-scan-next">Nächster Scan</Button>
             </div>
           )}
         </SheetContent>

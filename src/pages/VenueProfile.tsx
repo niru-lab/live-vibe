@@ -10,6 +10,7 @@ import { VenueProfileFallback } from '@/components/maps/VenueProfileFallback';
 import { useRsvpCounts } from '@/hooks/useEventAttendees';
 import { track } from '@/lib/analytics';
 import { VenueDealsList } from '@/components/offers/VenueDealsList';
+import { VenueStampCardSection } from '@/components/stamps/VenueStampCardSection';
 import { VenueRatingBadge, VenueReviewsPanel } from '@/components/reviews/VenueRating';
 import { BellButton } from '@/components/profile/BellButton';
 import { ArrowLeft, MapPin } from 'lucide-react';
@@ -101,6 +102,8 @@ export default function VenueProfile() {
               <span className="rounded-full bg-muted px-2 py-1">{posts?.length ?? 0} Posts</span>
               {venue.is_verified && <span className="flex items-center gap-1 rounded-full bg-primary/20 px-2 py-1 text-primary"><VerifiedBadge size={14} />Verifiziert</span>}
             </div>
+
+            <VenueStampCardSection venueId={venue.id} venueName={venue.name} venueImageUrl={venue.image_url} />
 
             <section className="mt-5" aria-label="Deals">
               <h2 className="mb-2 text-sm font-semibold text-foreground">Deals</h2>

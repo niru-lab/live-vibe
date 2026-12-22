@@ -30,6 +30,7 @@ export const BusinessBrand = () => (
 const NAV = [
   { to: '/business/dashboard', label: 'Dashboard' },
   { to: '/business/ads', label: 'Ads Manager' },
+  { to: '/business/stamps', label: 'Stempelkarte' },
   { to: '/business/plans', label: 'Plan' },
 ];
 

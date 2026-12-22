@@ -12,6 +12,8 @@ import { ReferralProgressCard } from '@/components/referral/ReferralProgressCard
 import { Users, GearSix, ChatCircleDots, Cards as CardsIcon, ChartLine, ArrowRight, QrCode } from '@phosphor-icons/react';
 import { useNotificationBadges } from '@/hooks/useNotificationBadges';
 import { DealWallet } from '@/components/offers/DealWallet';
+import { MyStampCards } from '@/components/stamps/MyStampCards';
+import { VenueStampCardSection } from '@/components/stamps/VenueStampCardSection';
 import { VenueDealsList } from '@/components/offers/VenueDealsList';
 import { useVenueByOwner, useVenueDeals } from '@/hooks/useVenueOffers';
 import { useOpenDealsCount, useScanVenues } from '@/hooks/useDealWallet';
@@ -150,8 +152,8 @@ export default function Profile() {
             deals={profile ? {
               count: dealsCount,
               content: isVenue
-                ? <VenueDealsList venueId={myVenue?.id} venueName={myVenue?.name} readOnly />
-                : <DealWallet />,
+                ? <div className="space-y-5"><VenueStampCardSection venueId={myVenue?.id} venueName={myVenue?.name} /><VenueDealsList venueId={myVenue?.id} venueName={myVenue?.name} readOnly /></div>
+                : <div className="space-y-6"><MyStampCards /><DealWallet /></div>,
             } : undefined}
           />
 

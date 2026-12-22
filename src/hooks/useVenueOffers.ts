@@ -36,7 +36,7 @@ export const useVenueByOwner = (ownerProfileId: string | undefined, enabled = tr
     queryFn: async () => {
       const { data, error } = await supabase
         .from('venues')
-        .select('id,name')
+        .select('id,name,image_url')
         .eq('owner_profile_id', ownerProfileId!)
         .order('created_at', { ascending: true })
         .limit(1)
