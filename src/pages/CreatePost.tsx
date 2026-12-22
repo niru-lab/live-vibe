@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { VibeCheck, type VibeValue } from '@/components/create/VibeCheck';
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { AppLayout } from '@/components/layout/AppLayout';
@@ -18,6 +18,7 @@ import { useToast } from '@/hooks/use-toast';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { MusicSelector, type MusicTrack } from '@/components/create/MusicSelector';
 import { VenueEventSelector, type SelectedTag } from '@/components/create/VenueEventSelector';
+import { placeFromEvent, placeFromVenue, mediaSizeError, type TagPlace } from '@/lib/postTag';
 import { LocationPicker, type PickedLocation } from '@/components/create/LocationPicker';
 import { useGuestActivation } from '@/hooks/useGuestActivation';
 import { FirstActionShareModal } from '@/components/share/FirstActionShareModal';
@@ -75,6 +76,8 @@ export default function CreatePost() {
   const [is24hPost, setIs24hPost] = useState(false);
   const [selectedTag, setSelectedTag] = useState<SelectedTag | null>(null);
   const [locationError, setLocationError] = useState(false);
+  // Venue + public coordinates of the tagged venue/event (Moment X can use them instead of a picked location).
+  const [tagPlace, setTagPlace] = useState<TagPlace | null>(null);
   const [taggedPerson, setTaggedPerson] = useState<TaggedPerson | null>(null);
   const [personQuery, setPersonQuery] = useState('');
   const [personResults, setPersonResults] = useState<TaggedPerson[]>([]);
@@ -164,16 +167,43 @@ export default function CreatePost() {
     return () => { cancelled = true; clearTimeout(t); };
   }, [personQuery, taggedPerson, profile?.id]);
 
+  useEffect(() => {
+    if (!selectedTag) { setTagPlace(null); return; }
+    let cancelled = false;
+    (async () => {
+      if (selectedTag.type === 'venue') {
+        const { data } = await supabase.from('venues').select('id,latitude,longitude').eq('id', selectedTag.id).maybeSingle();
+        if (!cancelled) setTagPlace(data ? placeFromVenue(data) : null);
+      } else {
+        const { data } = await supabase
+          .from('events')
+          .select('id,venue_id,latitude,longitude,category,visibility,venue:venues(latitude,longitude)')
+          .eq('id', selectedTag.id)
+          .maybeSingle();
+        if (!cancelled) setTagPlace(data ? placeFromEvent(data as unknown as Parameters<typeof placeFromEvent>[0]) : null);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [selectedTag]);
+  const currentTagPlace = selectedTag && tagPlace?.tagId === selectedTag.id ? tagPlace : null;
+  useEffect(() => { if (currentTagPlace?.coords) setLocationError(false); }, [currentTagPlace]);
+
+  const acceptFile = useCallback((file: File): boolean => {
+    const err = mediaSizeError(file);
+    if (err) { toast({ variant: 'destructive', title: 'Datei zu groß', description: err }); return false; }
+    return true;
+  }, [toast]);
+
   // Photo/video captured with the camera button in Discover.
   useEffect(() => {
     const file = takePendingPostMedia();
-    if (file) { setSelectedFile(file); setPreviewUrl(URL.createObjectURL(file)); setStep(firstMode ? 3 : 2); }
-  }, [firstMode]);
+    if (file && acceptFile(file)) { setSelectedFile(file); setPreviewUrl(URL.createObjectURL(file)); setStep(firstMode ? 3 : 2); }
+  }, [firstMode, acceptFile]);
 
   const handleFileSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     event.target.value = '';
-    if (file) { setSelectedFile(file); const url = URL.createObjectURL(file); setPreviewUrl(url); setStep(simple ? 3 : 2); }
+    if (file && acceptFile(file)) { setSelectedFile(file); const url = URL.createObjectURL(file); setPreviewUrl(url); setStep(simple ? 3 : 2); }
   };
 
   const clearMedia = () => { setSelectedFile(null); setPreviewUrl(null); };
@@ -212,10 +242,10 @@ export default function CreatePost() {
   };
 
   const validatePost = (): boolean => {
-    // Moment X requires a location
-    if (isMomentX && !pickedLocation) {
+    // Moment X needs a place on the map: a picked location, or a tagged venue/public event with coordinates
+    if (isMomentX && !pickedLocation && !currentTagPlace?.coords) {
       setLocationError(true);
-      toast({ variant: 'destructive', title: 'Location fehlt', description: 'Für Moment X musst du eine Location wählen.' });
+      toast({ variant: 'destructive', title: 'Location fehlt', description: selectedTag ? 'Für diesen Spot ist kein öffentlicher Ort hinterlegt – wähl bitte eine Location.' : 'Für Moment X musst du eine Location wählen.' });
       return false;
     }
     setLocationError(false);
@@ -245,16 +275,18 @@ export default function CreatePost() {
       const shouldExpire = is24hPost || selectedTag !== null || isMomentX;
       const expiresAt = shouldExpire ? new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString() : null;
 
-      const linkedVenueId = pickedLocation?.venue_id || (selectedTag?.type === 'venue' ? selectedTag.id : null);
+      // Event tags link the event's venue too (venue profile feed, "Vor Ort" check, venue Social-Cloud points).
+      const linkedVenueId = pickedLocation?.venue_id || (selectedTag?.type === 'venue' ? selectedTag.id : null) || currentTagPlace?.venueId || null;
+      const tagCoords = !pickedLocation && isMomentX ? currentTagPlace?.coords ?? null : null;
       const linkedEventId = selectedTag?.type === 'event' ? selectedTag.id : null;
 
       const created = await createPost.mutateAsync({
         media_url: publicUrl,
         media_type: mediaType,
         caption: caption || null,
-        location_name: pickedLocation?.name || location || null,
-        latitude: pickedLocation?.latitude ?? null,
-        longitude: pickedLocation?.longitude ?? null,
+        location_name: pickedLocation?.name || location || (tagCoords ? selectedTag?.name : null) || null,
+        latitude: pickedLocation?.latitude ?? tagCoords?.lat ?? null,
+        longitude: pickedLocation?.longitude ?? tagCoords?.lng ?? null,
         is_moment_x: isMomentX,
         music_url: selectedMusic?.url || null,
         music_title: selectedMusic?.title || null,
@@ -369,7 +401,7 @@ export default function CreatePost() {
                   <Switch data-testid="post-24h-toggle" className="self-end" checked={is24hPost} onCheckedChange={setIs24hPost} />
                 </div>
               </div>
-              {isMomentX && <p className="px-1 text-xs text-muted-foreground">Für Moment-X wählst du im nächsten Schritt eine Location.</p>}
+              {isMomentX && <p className="px-1 text-xs text-muted-foreground">Für Moment-X wählst du im nächsten Schritt eine Location oder markierst einen Club/eine Bar.</p>}
               {myVenue && (
                 <div className="flex items-center justify-between rounded-2xl border border-border/60 bg-card p-4">
                   <Label htmlFor="as-venue" className="flex items-center gap-2 text-sm"><Storefront weight="fill" className="h-4 w-4 text-primary" />Als {myVenue.name} posten</Label>

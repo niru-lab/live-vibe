@@ -42,3 +42,8 @@
 - Events without an end time run for 6 h (`DEFAULT_DURATION_MS`), matching the DB (`coalesce(ends_at, starts_at + interval '6 hours')`). Use `eventEnd`/`isEventLive`, don't invent other windows.
 - Date chips use `isEventOnDay`: starts that day, or is running now and the chip is today.
 - CreateEvent allows a start up to 15 min in the past.
+
+## Post tags (CreatePost)
+- A tagged event links its venue too (`venue_id` = event's venue) so the post shows on the venue profile and "Vor Ort" (≤ 200 m) works. Social-Cloud: event points if an event is tagged, else venue points (unchanged).
+- Moment X needs map coordinates: a picked location, or a tagged venue / public event with coordinates (`src/lib/postTag.ts`). House parties and private events never hand out coordinates – the author must pick a location.
+- Upload limits checked before upload: images 15 MB, videos 50 MB (`mediaSizeError`).
