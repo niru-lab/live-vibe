@@ -27,6 +27,7 @@ import { FollowerInviteSelector } from '@/components/create/FollowerInviteSelect
 import { MapPin, CurrencyEur, TShirt, Camera, MusicNote, Lock, Globe, Users, CalendarBlank, ArrowRight, CheckCircle, Info } from '@phosphor-icons/react';
 import { DetailRow, PrimaryAction, WizardHeader } from '@/components/create/WizardParts';
 import { cn } from '@/lib/utils';
+import { sendEventInvites, inviteToastText } from '@/lib/eventInvites';
 
 interface MediaItem { id: string; file: File; previewUrl: string; type: 'image' | 'video'; }
 
@@ -243,12 +244,19 @@ export default function CreateEvent() {
         try { await setEventPrivateAddress(newEvent.id, data.private_address.trim()); }
         catch { toast({ variant: 'destructive', title: 'Adresse nicht gespeichert', description: 'Das Event ist erstellt, aber die private Adresse fehlt. Schick sie akzeptierten Gästen bitte per Nachricht.' }); }
       }
-      if (invitedFollowers.length > 0 && newEvent?.id) {
-        const invitations = invitedFollowers.map((userId) => ({ event_id: newEvent.id, user_id: userId, status: 'invited' as const }));
-        await supabase.from('event_attendees').insert(invitations);
+      // Drafts are invisible to guests, so invitations (and their push) only go out for published events.
+      if (!publish) {
+        toast({ title: 'Entwurf gespeichert', description: invitedFollowers.length > 0 ? 'Du findest ihn unter deinen Events. Einladungen werden erst bei veröffentlichten Events verschickt.' : 'Du findest ihn unter deinen Events.' });
+        navigate('/events'); return;
       }
-      if (!publish) { toast({ title: 'Entwurf gespeichert', description: 'Du findest ihn unter deinen Events.' }); navigate('/events'); return; }
-      toast({ title: 'Event erstellt! 🎉', description: invitedFollowers.length > 0 ? `Dein Event ist live. ${invitedFollowers.length} Einladung(en) verschickt!` : 'Dein Event ist jetzt live.' });
+      const invites = newEvent?.id && invitedFollowers.length > 0
+        ? await sendEventInvites(newEvent.id, invitedFollowers, (row) => supabase.from('event_attendees').insert(row))
+        : { sent: 0, failed: 0, total: 0 };
+      toast({
+        variant: invites.total > 0 && invites.sent === 0 ? 'destructive' : undefined,
+        title: 'Event erstellt! 🎉',
+        description: inviteToastText(invites),
+      });
       if (isFirstEventPending && !shareFiredRef.current) {
         shareFiredRef.current = true;
         setShareUrl(newEvent?.id ? `${window.location.origin}/events/${newEvent.id}` : undefined);

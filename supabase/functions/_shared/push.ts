@@ -35,6 +35,9 @@ export const PUSH_TRIGGERS = {
   chat_request_accepted: true,
   event_gaining_traction: true,
   reengagement_inactive: true,
+  event_invite: true,
+  event_host_decision: true,
+  deal_nearby: true,
 } as const;
 
 export interface PushRequest {
@@ -49,6 +52,12 @@ export interface PushRequest {
   url?: string;
   /** Fine-grained user toggle that must also be on (push_preferences column). */
   prefKey?: 'event_reminders' | 'messages' | 'friends_going';
+  /**
+   * Personal, one-to-one pushes (an invitation to you, the host's answer to your request, a deal where you are
+   * standing right now) are limited by their own server rules and must not be swallowed by the global caps.
+   * Master switch, category switch, dedupe and quiet hours (unless urgent) still apply.
+   */
+  skipCaps?: boolean;
   /** Urgent pushes ignore quiet hours. Default false. */
   urgent?: boolean;
 }
@@ -149,7 +158,7 @@ export async function sendPush(supabase: any, req: PushRequest): Promise<PushSta
     }
 
     // 4. Layered frequency caps: hour → day → week, then per category (bell pushes are uncapped).
-    if (!uncapped) {
+    if (!uncapped && !req.skipCaps) {
       const [h, d, w, cd, cw] = await Promise.all([
         countSince(supabase, req.profileId, hoursAgo(1)),
         countSince(supabase, req.profileId, hoursAgo(24)),

@@ -493,7 +493,11 @@ export default function Events() {
                   const now = Date.now();
                   const endedAt = (e: any) => new Date(e?.ends_at ?? new Date(new Date(e?.starts_at).getTime() + 6 * 3600 * 1000)).getTime();
                   const hosted = (myEvents ?? []).filter((e: any) => e);
-                  const guestEvents = (myRSVPs ?? []).map((r: any) => r.event).filter(Boolean);
+                  // Only real commitments count as "Zugesagt": pending requests live under "Angefragt", a host's "no" or a
+                  // guest's own cancel never shows up here (house parties: accepted = host_accepted).
+                  const guestEvents = (myRSVPs ?? [])
+                    .filter((r) => (['going', 'accepted', 'interested'].includes(r.status) || r.host_accepted === true) && r.status !== 'declined' && r.host_accepted !== false)
+                    .map((r: any) => r.event).filter(Boolean);
 
                   const anstehend = hosted.filter((e: any) => endedAt(e) >= now).sort((a: any, b: any) => new Date(a.starts_at).getTime() - new Date(b.starts_at).getTime());
                   const zugesagt = guestEvents.filter((e: any) => endedAt(e) >= now).sort((a: any, b: any) => new Date(a.starts_at).getTime() - new Date(b.starts_at).getTime());

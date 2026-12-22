@@ -225,6 +225,13 @@
       "when": 1797927244197,
       "tag": "0031_house_party_privacy",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1797980395830,
+      "tag": "0032_personal_push",
+      "breakpoints": true
     }
   ]
 }

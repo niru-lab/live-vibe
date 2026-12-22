@@ -47,3 +47,9 @@
 - A tagged event links its venue too (`venue_id` = event's venue) so the post shows on the venue profile and "Vor Ort" (≤ 200 m) works. Social-Cloud: event points if an event is tagged, else venue points (unchanged).
 - Moment X needs map coordinates: a picked location, or a tagged venue / public event with coordinates (`src/lib/postTag.ts`). House parties and private events never hand out coordinates – the author must pick a location.
 - Upload limits checked before upload: images 15 MB, videos 50 MB (`mediaSizeError`).
+
+## Personal pushes + invitations (migration 0032)
+- Event invitation, host decision (accepted/declined) and "deal near you" are real pushes now: `trg_queue_personal_push` on `notifications` queues `personal_push` in the outbox for these types (an `event_invite` only if a real `invited` row exists — process-outbox's "RSVP Update" rows reuse that type), `process-outbox` `handlePersonalPush` sends it via `sendPush` with the notification's title/body. Category `event` (master + event switch apply), `skipCaps: true` (they are personal and already limited server-side, e.g. max 3 nearby deals/night), dedupe `personal:<notification id>`. Quiet hours are ignored for host decisions and nearby deals, and for invitations to events starting within 12 h. The bell notification stays the source of truth; push and bell say the same.
+- Tapping the push opens the event (`/events/<id>`) or the venue (`/venues/<id>`); everything stays visible in the app: invitations + open requests under Events → "Angefragt", commitments under Events → "Meine" → "Zugesagt" (only going/accepted/interested — never requested or declined).
+- CreateEvent saves invitations one row per guest (`sendEventInvites`): a blocked guest must not take the others down (bulk insert is all-or-nothing under RLS). The toast reports real counts. Drafts send no invitations (guests can't see drafts).
+- Local SQL test: `scripts/local-sql/personalPush.test.sql`.

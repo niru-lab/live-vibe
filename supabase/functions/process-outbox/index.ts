@@ -62,6 +62,9 @@ Deno.serve(async (req) => {
           case 'rsvp_changed':
             await handleRsvpChanged(supabase, evt.payload);
             break;
+          case 'personal_push':
+            await handlePersonalPush(supabase, evt.payload);
+            break;
         }
 
         await supabase
@@ -372,5 +375,47 @@ async function handleReviewDigest(supabase: any, payload: any) {
     title,
     body: `Bewerte deine Spots und hol dir bis zu ${n * 8 + 5} Punkte.`,
     url: '/reviews',
+  });
+}
+
+// ── PERSONAL PUSHES (migration 0032) ──────────────────────
+// Invitation, host decision on a request, deal near you. Built from the in-app notification (already
+// block-checked), so bell and push always match. One push per notification (dedupe on its id).
+const PERSONAL_PUSH: Record<string, { trigger: keyof typeof PUSH_TRIGGERS; url: (refId: string) => string }> = {
+  event_invite: { trigger: 'event_invite', url: (id) => `/events/${id}` },
+  event_accepted: { trigger: 'event_host_decision', url: (id) => `/events/${id}` },
+  event_declined: { trigger: 'event_host_decision', url: (id) => `/events/${id}` },
+  deal_nearby: { trigger: 'deal_nearby', url: (id) => `/venues/${id}` },
+};
+
+async function handlePersonalPush(supabase: any, payload: any) {
+  const { notification_id } = payload;
+  const { data: n } = await supabase
+    .from('notifications')
+    .select('id, recipient_id, type, title, body, ref_id')
+    .eq('id', notification_id)
+    .maybeSingle();
+  if (!n || !n.ref_id) return;
+  const cfg = PERSONAL_PUSH[n.type];
+  if (!cfg || !PUSH_TRIGGERS[cfg.trigger]) return;
+
+  // Night-time matters: the host answers at 23:30, the deal is for right now. Those ignore quiet hours.
+  // An invitation does too when the event starts within 12 h (tonight); later events wait for daytime.
+  let urgent = n.type !== 'event_invite';
+  if (n.type === 'event_invite') {
+    const { data: ev } = await supabase.from('events').select('starts_at').eq('id', n.ref_id).maybeSingle();
+    urgent = !!ev && new Date(ev.starts_at).getTime() - Date.now() < 12 * 3600_000;
+  }
+
+  await sendPush(supabase, {
+    profileId: n.recipient_id,
+    category: 'event',
+    triggerKey: cfg.trigger,
+    dedupeKey: `personal:${n.id}`,
+    title: n.title,
+    body: n.body ?? undefined,
+    url: cfg.url(n.ref_id),
+    skipCaps: true,
+    urgent,
   });
 }
