@@ -196,6 +196,43 @@ export type Database = {
         }
         Relationships: []
       }
+      beta_signups: {
+        Row: {
+          consent_at: string
+          created_at: string
+          email: string
+          first_name: string
+          id: string
+          invited_at: string | null
+          last_name: string
+          platform: string
+          source: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          consent_at?: string
+          created_at?: string
+          email: string
+          first_name: string
+          id?: string
+          invited_at?: string | null
+          last_name: string
+          platform: string
+          source?: string | null
+        }
+        Update: {
+          consent_at?: string
+          created_at?: string
+          email?: string
+          first_name?: string
+          id?: string
+          invited_at?: string | null
+          last_name?: string
+          platform?: string
+          source?: string | null
+        }
+        Relationships: []
+      }
       blocks: {
         Row: {
           blocked_id: string
@@ -4373,6 +4410,17 @@ export type Database = {
       }
       is_venue_member: { Args: { _venue_id: string }; Returns: boolean }
       is_venue_owner: { Args: { _venue_id: string }; Returns: boolean }
+      join_beta: {
+        Args: {
+          _consent: boolean
+          _email: string
+          _first_name: string
+          _last_name: string
+          _platform: string
+          _source?: string
+        }
+        Returns: string
+      }
       kick_process_outbox: {
         Args: Record<PropertyKey, never>
         Returns: undefined

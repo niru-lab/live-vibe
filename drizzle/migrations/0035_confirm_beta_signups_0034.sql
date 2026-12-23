@@ -1,0 +1,1 @@
+COMMENT ON TABLE public.beta_signups IS 'Beta sign-ups from /beta; write-only for clients through join_beta, no client-readable rows.';
