@@ -59,3 +59,8 @@
 - Radix `AlertDialogAction` closes its dialog after onClick: multi-step dialogs must only reset when still on their own step, and long actions call `e.preventDefault()`.
 - `delete-account` removes the user's storage recursively (`post-media/<uid>/…`, `post-media/avatars/<uid>/…`, legacy `avatars/<uid>`) except `venue-logos`/`deal-images` — the venue survives the account (owner → NULL).
 - `/reset-password` is allowed in `OnboardingGate` (recovery links must work before onboarding is finished).
+
+## Beta sign-up page (migration 0034)
+- Public page `/beta` (no login, `src/pages/Beta.tsx`): first/last name, e-mail, iPhone/Android, explicit consent, honeypot. Writes only via `join_beta` (SECURITY DEFINER, validates everything, answers `ok` also for duplicates so the form never reveals who signed up). `beta_signups` has no client grants/policies — nobody can read the list from the app; the founder exports it in the Supabase table view and imports iPhone e-mails into TestFlight (external group). `?ref=`/`utm_source` is stored as `source`.
+- `/beta` is in `OnboardingGate` and `LocationGate` quiet lists; it is not linked from the native app. Datenschutz §12 covers the beta list (consent, TestFlight → Apple, deletion on request / 12 months after launch).
+- Local SQL test: `scripts/local-sql/betaSignups.test.sql`.

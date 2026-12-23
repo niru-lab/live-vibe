@@ -15,7 +15,7 @@ import { useTourActive } from '@/lib/tourState';
 // No location questions during sign-up, onboarding or on public/legal pages.
 const QUIET_PREFIXES = [
   '/welcome', '/auth', '/register', '/verify', '/reset-password', '/role', '/onboarding',
-  '/impressum', '/datenschutz', '/agb', '/community', '/konto-loeschen',
+  '/impressum', '/datenschutz', '/agb', '/community', '/konto-loeschen', '/support', '/beta',
 ];
 
 /**

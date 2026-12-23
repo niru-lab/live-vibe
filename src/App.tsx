@@ -51,6 +51,7 @@ import RoomDetail from "./pages/RoomDetail";
 import NotFound from "./pages/NotFound";
 import Impressum from "./pages/legal/Impressum";
 import Support from "./pages/legal/Support";
+import Beta from "./pages/Beta";
 import Datenschutz from "./pages/legal/Datenschutz";
 import AGB from "./pages/legal/AGB";
 import Community from "./pages/legal/Community";
@@ -116,6 +117,7 @@ const App = () => (
                   <Route path="/auth/callback" element={<AuthCallback />} />
                   <Route path="/impressum" element={<Impressum />} />
                   <Route path="/support" element={<Support />} />
+                  <Route path="/beta" element={<Beta />} />
                   <Route path="/datenschutz" element={<Datenschutz />} />
                   <Route path="/agb" element={<AGB />} />
                   <Route path="/community" element={<Community />} />

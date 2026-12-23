@@ -239,6 +239,13 @@
       "when": 1797980769020,
       "tag": "0033_apply_pending_0027_0032",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1798012436881,
+      "tag": "0034_beta_signups",
+      "breakpoints": true
     }
   ]
 }

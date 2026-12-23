@@ -198,7 +198,20 @@ export default function Datenschutz() {
       </section>
 
       <section className="space-y-2">
-        <h2 className="font-semibold">12. Änderungen dieser Datenschutzerklärung</h2>
+        <h2 className="font-semibold">12. Anmeldung zur Testversion (Beta)</h2>
+        <p>
+          Wenn du dich auf feyrn.de/beta für die Testversion anmeldest, speichern wir deinen Vor- und Nachnamen,
+          deine E-Mail-Adresse, dein Handy-System (iPhone oder Android), den Zeitpunkt deiner Einwilligung und ggf.
+          über welchen Link du gekommen bist. Wir nutzen diese Daten nur, um dich zur Testversion einzuladen
+          (für iPhones über Apples TestFlight, dazu geben wir Name und E-Mail an Apple weiter) und dich über den Start
+          von Feyrn zu informieren. Rechtsgrundlage ist deine Einwilligung (Art. 6 Abs. 1 lit. a DSGVO). Du kannst sie
+          jederzeit per Mail an hello@feyrn.de widerrufen; wir löschen deine Anmeldung dann. Spätestens 12 Monate nach
+          dem offiziellen Start löschen wir die Liste.
+        </p>
+      </section>
+
+      <section className="space-y-2">
+        <h2 className="font-semibold">13. Änderungen dieser Datenschutzerklärung</h2>
         <p>
           Wir behalten uns vor, diese Datenschutzerklärung anzupassen, wenn sich rechtliche
           Anforderungen oder unsere Dienste ändern. Wesentliche Änderungen teilen wir dir über
