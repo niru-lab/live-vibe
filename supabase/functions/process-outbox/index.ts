@@ -1,6 +1,5 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { PUSH_TRIGGERS, sendPush } from '../_shared/push.ts';
-import { buildBetaWelcome } from '../_shared/betaWelcome.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -428,8 +427,6 @@ async function handlePersonalPush(supabase: any, payload: any) {
 // One mail per new feyrn.de/beta sign-up, through the existing Lovable e-mail queue (same sender domain as
 // the auth mails). From hello@ so replies reach the founder. Secret BETA_TESTFLIGHT_URL (public TestFlight
 // link) is optional: with it iPhone users get instant access, without it the mail says we unlock them.
-const BETA_FROM = 'Feyrn <hello@feyrn.de>';
-const BETA_SENDER_DOMAIN = 'notify.feyrn.de';
 
 async function handleBetaWelcome(supabase: any, payload: any) {
   const { signup_id } = payload;
@@ -440,33 +437,27 @@ async function handleBetaWelcome(supabase: any, payload: any) {
     .maybeSingle();
   if (!s || s.welcome_sent_at) return; // deleted (consent withdrawn) or already sent
 
-  const mail = buildBetaWelcome({
-    firstName: s.first_name,
-    email: s.email,
-    platform: s.platform,
-    testflightUrl: Deno.env.get('BETA_TESTFLIGHT_URL') ?? null,
-  });
-  const messageId = crypto.randomUUID();
-
-  await supabase.from('email_send_log').insert({
-    message_id: messageId, template_name: 'beta_welcome', recipient_email: s.email, status: 'pending',
-  });
-  const { error } = await supabase.rpc('enqueue_email', {
-    queue_name: 'transactional_emails',
-    payload: {
-      message_id: messageId,
-      to: s.email,
-      from: BETA_FROM,
-      sender_domain: BETA_SENDER_DOMAIN,
-      subject: mail.subject,
-      html: mail.html,
-      text: mail.text,
-      purpose: 'transactional',
-      label: 'beta_welcome',
-      idempotency_key: `beta_welcome:${s.id}`,
-      queued_at: new Date().toISOString(),
+  const { data: result, error } = await supabase.functions.invoke('send-transactional-email', {
+    headers: { Authorization: `Bearer ${Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!}` },
+    body: {
+      templateName: 'beta_welcome',
+      recipientEmail: s.email,
+      idempotencyKey: `beta_welcome:v3:${s.id}`,
+      templateData: {
+        firstName: s.first_name,
+        email: s.email,
+        platform: s.platform,
+        testflightUrl: Deno.env.get('BETA_TESTFLIGHT_URL') ?? null,
+      },
     },
   });
-  if (error) throw new Error(`beta_welcome enqueue failed: ${error.message}`);
-  await supabase.from('beta_signups').update({ welcome_sent_at: new Date().toISOString() }).eq('id', s.id);
+  if (error) {
+    const response = error.context;
+    const detail = response instanceof Response ? await response.json().catch(() => ({})) : {};
+    throw new Error(`beta_welcome enqueue: ${detail.error ?? error.message}`);
+  }
+  if (!result?.success) throw new Error(`beta_welcome enqueue: ${result?.reason ?? 'unknown response'}`);
+  const { error: updateError } = await supabase.from('beta_signups')
+    .update({ welcome_sent_at: new Date().toISOString() }).eq('id', s.id);
+  if (updateError) throw updateError;
 }

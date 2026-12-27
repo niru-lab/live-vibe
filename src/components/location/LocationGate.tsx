@@ -16,6 +16,7 @@ import { useTourActive } from '@/lib/tourState';
 const QUIET_PREFIXES = [
   '/welcome', '/auth', '/register', '/verify', '/reset-password', '/role', '/onboarding',
   '/impressum', '/datenschutz', '/agb', '/community', '/konto-loeschen', '/support', '/beta',
+  '/unsubscribe',
 ];
 
 /**

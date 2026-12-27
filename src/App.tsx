@@ -52,6 +52,7 @@ import NotFound from "./pages/NotFound";
 import Impressum from "./pages/legal/Impressum";
 import Support from "./pages/legal/Support";
 import Beta from "./pages/Beta";
+import Unsubscribe from "./pages/Unsubscribe";
 import Datenschutz from "./pages/legal/Datenschutz";
 import AGB from "./pages/legal/AGB";
 import Community from "./pages/legal/Community";
@@ -118,6 +119,7 @@ const App = () => (
                   <Route path="/impressum" element={<Impressum />} />
                   <Route path="/support" element={<Support />} />
                   <Route path="/beta" element={<Beta />} />
+                  <Route path="/unsubscribe" element={<Unsubscribe />} />
                   <Route path="/datenschutz" element={<Datenschutz />} />
                   <Route path="/agb" element={<AGB />} />
                   <Route path="/community" element={<Community />} />

@@ -1,4 +1,5 @@
 # Umsetzung
+- [x] Vier bisherige Beta-Anmeldungen: jeweils eine Willkommens-Mail als gesendet bestätigt; alle vier Zeitstempel gesetzt.
 - [x] Discover: Event-Pins mit auswählbaren Eventkarten verbinden und Suche im sichtbaren Kartenausschnitt ergänzen.
 - [x] Eventkarten: Startzeit, ungefähre Entfernung vom Kartenzentrum und datenschutzkonformen Crew-Kontext ergänzen.
 - [x] Feed, Discover und Events: passende Aktionen in Leeransichten anbieten.

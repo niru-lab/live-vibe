@@ -15,6 +15,7 @@ const ALLOWED_PREFIXES = [
   '/impressum',
   '/support',
   '/beta',
+  '/unsubscribe',
   '/reset-password',
   '/datenschutz',
   '/agb',
