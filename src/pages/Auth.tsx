@@ -8,7 +8,7 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useToast } from '@/hooks/use-toast';
-import { Sparkle, Confetti } from '@phosphor-icons/react';
+import { Sparkle, Confetti, ArrowLeft } from '@phosphor-icons/react';
 import { FeyrnLogo } from '@/components/brand/FeyrnLogo';
 import { lovable } from '@/integrations/lovable/index';
 import { EulaConsent } from '@/components/legal/EulaConsent';
@@ -150,6 +150,19 @@ export default function Auth() {
 
   return (
     <div className="relative flex min-h-screen flex-col items-center justify-center bg-background p-4">
+      {!isNativeApp() && (
+        <Button
+          variant="outline"
+          size="sm"
+          data-testid="auth-back"
+          aria-label="Zurück zur Startseite"
+          // Back to where the visitor came from on feyrn.de; direct visits go to the start page.
+          onClick={() => ((window.history.state?.idx ?? 0) > 0 ? navigate(-1) : navigate('/'))}
+          className="absolute left-4 top-4 z-20 gap-1.5 border-border/60 bg-background/40 text-xs text-foreground hover:bg-muted/40 sm:left-6 sm:top-6 sm:text-sm"
+        >
+          <ArrowLeft className="h-4 w-4" /> Zurück
+        </Button>
+      )}
       {!isNativeApp() && (
         <Button
           variant="outline"
