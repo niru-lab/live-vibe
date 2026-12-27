@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { useNavigate, useLocation, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
@@ -34,6 +34,8 @@ export default function Auth() {
   const { signIn, signUp, user } = useAuth();
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const navigate = useNavigate();
+  // feyrn.de header buttons open this page on the right tab (/auth?tab=register).
+  const [searchParams] = useSearchParams();
   const location = useLocation();
   const role: 'guest' | 'venue_owner' | undefined = (location.state as { role?: 'guest' | 'venue_owner' } | null)?.role;
   const { toast } = useToast();
@@ -183,7 +185,7 @@ export default function Auth() {
             {role === 'venue_owner' ? 'Als Venue anmelden' : 'Als Gast anmelden'}
           </span>
         )}
-        <Tabs defaultValue="login" className="w-full">
+        <Tabs defaultValue={searchParams.get('tab') === 'register' ? 'register' : 'login'} className="w-full">
           <CardHeader>
             <TabsList className="grid w-full grid-cols-2">
               <TabsTrigger value="login">Anmelden</TabsTrigger>

@@ -68,3 +68,8 @@
 ## Beta welcome mail (migration 0036)
 - Every NEW `beta_signups` row (duplicates are ignored by `join_beta`) queues outbox `beta_welcome`; `process-outbox` builds the mail with `_shared/betaWelcome.ts` (iPhone: TestFlight steps; Android: waiting list) and hands it to the existing Lovable mail queue (`enqueue_email('transactional_emails')`, sender domain `notify.feyrn.de`, from `Feyrn <hello@feyrn.de>` so replies reach the founder), then sets `welcome_sent_at` (never twice). Optional secret `BETA_TESTFLIGHT_URL` (public TestFlight link): with it iPhone users get a "Feyrn jetzt testen" button, without it the mail says we unlock them in the next days. Names are HTML-escaped.
 - Local SQL test: `scripts/local-sql/betaWelcome.test.sql`; template test: `src/__tests__/integration/betaWelcome.test.ts`.
+
+## Public website (feyrn.de)
+- In a browser, `/` is the public showcase `Landing` (`src/pages/site/`): header with Unternehmen (`/unternehmen`), Blog (`/blog`, `/blog/:slug`), Für Venues (`/business`) and Anmelden/Registrieren → the existing sign-in page `/auth` (`/auth?tab=register` opens the register tab). In the native app `/` stays `Welcome` (`HomeRoute`, `isNativeApp()`) — never show the website (or business links) inside the iOS app (Apple 3.1.3).
+- Content lives in `src/content/` (`blog.ts`: posts with `published` flag + paragraph array, unpublished ones are teased as "Bald"; `events.ts`: big-events carousel, typical period only, no organiser logos/photos; `company.ts`: Unternehmen texts, cities, contact mail). Contact = mailto links to hello@feyrn.de (no form, no DB). References: only real, approved quotes — until then the honest "Werde Partner" block.
+- `/unternehmen` and `/blog` are in the `OnboardingGate` and `LocationGate` quiet lists.

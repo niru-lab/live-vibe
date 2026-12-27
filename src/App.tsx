@@ -52,6 +52,10 @@ import NotFound from "./pages/NotFound";
 import Impressum from "./pages/legal/Impressum";
 import Support from "./pages/legal/Support";
 import Beta from "./pages/Beta";
+import Landing from "./pages/site/Landing";
+import Company from "./pages/site/Company";
+import { BlogIndex, BlogPostPage } from "./pages/site/Blog";
+import { isNativeApp } from "@/lib/nativeSocialSignIn";
 import Unsubscribe from "./pages/Unsubscribe";
 import Datenschutz from "./pages/legal/Datenschutz";
 import AGB from "./pages/legal/AGB";
@@ -73,6 +77,8 @@ const BusinessStampCard = lazy(() => import("./pages/business/BusinessStampCard"
 const BusinessCheckoutReturn = lazy(() => import("./pages/business/BusinessCheckoutReturn"));
 const BusinessUnderConstruction = lazy(() => import("./pages/business/BusinessUnderConstruction"));
 // Until launch, published hosts see the under-construction page; previews stay open.
+// feyrn.de in a browser shows the public showcase; the native app keeps its sign-in screen at "/".
+const HomeRoute = () => (isNativeApp() ? <Welcome /> : <Landing />);
 const BusinessGate = () => (isBusinessOpen() ? <Outlet /> : <BusinessUnderConstruction />);
 
 const queryClient = new QueryClient({
@@ -108,7 +114,10 @@ const App = () => (
                 <Suspense fallback={null}>
                 <Routes>
                   {/* Public */}
-                  <Route path="/" element={<Welcome />} />
+                  <Route path="/" element={<HomeRoute />} />
+                  <Route path="/unternehmen" element={<Company />} />
+                  <Route path="/blog" element={<BlogIndex />} />
+                  <Route path="/blog/:slug" element={<BlogPostPage />} />
                   <Route path="/welcome" element={<Welcome />} />
                   <Route path="/auth" element={<Auth />} />
                   <Route path="/auth/legacy" element={<Welcome />} />
