@@ -260,6 +260,13 @@
       "when": 1798343388948,
       "tag": "0036_beta_welcome_mail",
       "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1798343633282,
+      "tag": "0037_confirm_beta_welcome_mail_0036",
+      "breakpoints": true
     }
   ]
 }

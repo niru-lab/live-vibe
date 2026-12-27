@@ -1,0 +1,1 @@
+COMMENT ON FUNCTION public.queue_beta_welcome() IS 'Queues the beta welcome mail (outbox event beta_welcome) for every new beta sign-up.';

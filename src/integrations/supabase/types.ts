@@ -207,6 +207,7 @@ export type Database = {
           last_name: string
           platform: string
           source: string | null
+          welcome_sent_at: string | null
         }
         ComputedFields: never
         Insert: {
@@ -219,6 +220,7 @@ export type Database = {
           last_name: string
           platform: string
           source?: string | null
+          welcome_sent_at?: string | null
         }
         Update: {
           consent_at?: string
@@ -230,6 +232,7 @@ export type Database = {
           last_name?: string
           platform?: string
           source?: string | null
+          welcome_sent_at?: string | null
         }
         Relationships: []
       }
