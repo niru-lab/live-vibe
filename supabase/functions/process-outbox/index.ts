@@ -454,7 +454,6 @@ async function handleBetaWelcome(supabase: any, payload: any) {
   const { error } = await supabase.rpc('enqueue_email', {
     queue_name: 'transactional_emails',
     payload: {
-      run_id: messageId,
       message_id: messageId,
       to: s.email,
       from: BETA_FROM,
