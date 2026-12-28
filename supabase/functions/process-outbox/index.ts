@@ -1,5 +1,6 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { PUSH_TRIGGERS, sendPush } from '../_shared/push.ts';
+import { z } from 'npm:zod@3.25.76';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -67,6 +68,9 @@ Deno.serve(async (req) => {
             break;
           case 'beta_welcome':
             await handleBetaWelcome(supabase, evt.payload);
+            break;
+          case 'beta_invitation':
+            await handleBetaInvitation(supabase, evt.payload, evt.id);
             break;
         }
 
@@ -424,6 +428,22 @@ async function handlePersonalPush(supabase: any, payload: any) {
 }
 
 // ── BETA WELCOME MAIL (migration 0036) ────────────────────
+async function handleBetaInvitation(supabase: any, payload: unknown, eventId: string) {
+  const invitation = z.object({ email: z.string().email(), firstName: z.string().max(80) }).parse(payload);
+  const { data, error } = await supabase.functions.invoke('send-transactional-email', {
+    headers: { Authorization: `Bearer ${Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!}` },
+    body: {
+      templateName: 'beta_invitation', recipientEmail: invitation.email,
+      idempotencyKey: `beta_invitation:${eventId}`, templateData: invitation,
+    },
+  });
+  if (error) {
+    const detail = error.context instanceof Response ? await error.context.text() : error.message;
+    throw new Error(`beta_invitation enqueue: ${detail}`);
+  }
+  if (!data?.success) throw new Error(`beta_invitation enqueue: ${data?.reason ?? 'unknown response'}`);
+}
+
 // One mail per new feyrn.de/beta sign-up, through the existing Lovable e-mail queue (same sender domain as
 // the auth mails). From hello@ so replies reach the founder. Secret BETA_TESTFLIGHT_URL (public TestFlight
 // link) is optional: with it iPhone users get instant access, without it the mail says we unlock them.
