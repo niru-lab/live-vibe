@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { otpErrorMessage } from '@/lib/otpErrors';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { oauthRedirectUrl } from '@/lib/appUrl';
@@ -45,19 +46,9 @@ export default function Register() {
         shouldCreateUser: mode === 'register',
       },
     });
-    if (authError && mode === 'login' && /signups? not allowed|not found/i.test(authError.message || '')) {
-      setLoading(false);
-      setError('Kein Konto mit dieser E-Mail gefunden. Registriere dich zuerst.');
-      return;
-    }
     setLoading(false);
     if (authError) {
-      const msg = authError.message?.toLowerCase() || '';
-      if (msg.includes('rate') || msg.includes('limit')) {
-        setError('Zu viele Versuche. Warte kurz und probier es erneut.');
-      } else {
-        setError(authError.message);
-      }
+      setError(otpErrorMessage(authError.message, 'email', mode));
     } else {
       navigate('/verify', { state: { method: 'email', contact: email, mode } });
     }
@@ -83,12 +74,7 @@ export default function Register() {
     });
     setLoading(false);
     if (authError) {
-      const msg = authError.message?.toLowerCase() || '';
-      if (msg.includes('sms') || msg.includes('phone')) {
-        setError('SMS-Anmeldung aktuell nicht verfügbar. Nutze stattdessen E-Mail.');
-      } else {
-        setError(authError.message);
-      }
+      setError(otpErrorMessage(authError.message, 'phone', mode));
     } else {
       navigate('/verify', { state: { method: 'phone', contact: fullPhone, mode } });
     }

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { venueCategoryFor } from '@/lib/venueCategory';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { toast } from 'sonner';
@@ -177,7 +178,7 @@ export default function OnboardingVenue() {
       const insertPayload = {
         owner_profile_id: profileId,
         name: name.trim(),
-        category: venueType,
+        category: venueCategoryFor(venueType),
         venue_type: venueType,
         address_street: address.skipped ? null : address.street.trim(),
         address_zip: address.skipped ? null : address.zip,
@@ -211,7 +212,7 @@ export default function OnboardingVenue() {
       setStep(9);
     } catch (e: any) {
       console.error(e);
-      toast.error(e?.message || 'Konnte Spot nicht speichern');
+      toast.error('Konnte deinen Spot nicht speichern. Bitte versuch es nochmal – klappt es nicht, schreib uns an hello@feyrn.de.');
       setSaving(false);
     }
   };
