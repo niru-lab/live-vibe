@@ -1,0 +1,1 @@
+COMMENT ON FUNCTION public.enforce_venue_ad_limit() IS 'Ad limits per plan and ad reach gate (migration 0043): city all plans, cities only Pro, germany locked.';
