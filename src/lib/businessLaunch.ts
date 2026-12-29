@@ -25,3 +25,30 @@ export function isPreviewHost(hostname: string): boolean {
 export function isBusinessOpen(hostname: string = window.location.hostname): boolean {
   return isPreviewHost(hostname);
 }
+
+/**
+ * The guest web app is not open yet either: on published hosts a browser sees
+ * the "bald verfügbar" page with a link to /beta. These paths stay reachable
+ * because people need them before launch (beta sign-up, legal pages incl.
+ * account deletion, unsubscribe and password-reset links, the native app's
+ * /native-auth sign-in). /business keeps its own under-construction page.
+ */
+const ALWAYS_OPEN_PATHS = [
+  '/beta', '/impressum', '/datenschutz', '/agb', '/community', '/support',
+  '/konto-loeschen', '/unsubscribe', '/reset-password', '/native-auth', '/business',
+];
+
+export function isAlwaysOpenPath(pathname: string): boolean {
+  const path = pathname.toLowerCase().replace(/\/+$/, '') || '/';
+  return ALWAYS_OPEN_PATHS.some((p) => path === p || path.startsWith(`${p}/`));
+}
+
+/** True when a browser on a published host must see the coming-soon page instead. */
+export function showWebComingSoon(
+  pathname: string,
+  hostname: string = window.location.hostname,
+  native = false,
+): boolean {
+  if (native || isPreviewHost(hostname)) return false;
+  return !isAlwaysOpenPath(pathname);
+}

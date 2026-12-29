@@ -2,8 +2,8 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { lazy, Suspense } from "react";
-import { BrowserRouter, Routes, Route, Navigate, Outlet } from "react-router-dom";
+import { lazy, Suspense, type ReactNode } from "react";
+import { BrowserRouter, Routes, Route, Navigate, Outlet, useLocation } from "react-router-dom";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { IconContext } from "@phosphor-icons/react";
@@ -13,7 +13,8 @@ import { SwipeBackProvider } from "@/components/layout/SwipeBackProvider";
 import { OnboardingGate } from "@/components/auth/OnboardingGate";
 import { AuthUrlHandler } from "@/components/auth/AuthUrlHandler";
 import { ProtectedRoute, RoleRoute } from "@/components/auth/RouteGuards";
-import { isBusinessOpen } from "@/lib/businessLaunch";
+import { isBusinessOpen, showWebComingSoon } from "@/lib/businessLaunch";
+import WebComingSoon from "./pages/site/WebComingSoon";
 import { ReferralCapture } from "@/components/referral/ReferralCapture";
 import Feed from "./pages/Feed";
 import Welcome from "./pages/Welcome";
@@ -80,6 +81,11 @@ const BusinessUnderConstruction = lazy(() => import("./pages/business/BusinessUn
 // feyrn.de in a browser shows the public showcase; the native app keeps its sign-in screen at "/".
 const HomeRoute = () => (isNativeApp() ? <Welcome /> : <Landing />);
 const BusinessGate = () => (isBusinessOpen() ? <Outlet /> : <BusinessUnderConstruction />);
+// Until launch, browsers on published hosts see "bald verfügbar" + beta link; the native app and previews stay open.
+const WebGate = ({ children }: { children: ReactNode }) => {
+  const { pathname } = useLocation();
+  return showWebComingSoon(pathname, window.location.hostname, isNativeApp()) ? <WebComingSoon /> : <>{children}</>;
+};
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -112,6 +118,7 @@ const App = () => (
                 <LocationGate />
                 <AppTour />
                 <Suspense fallback={null}>
+                <WebGate>
                 <Routes>
                   {/* Public */}
                   <Route path="/" element={<HomeRoute />} />
@@ -192,6 +199,7 @@ const App = () => (
                   {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
                   <Route path="*" element={<NotFound />} />
                 </Routes>
+                </WebGate>
                 </Suspense>
               </BrowserRouter>
             </ErrorBoundary>
