@@ -17,6 +17,8 @@ const QUIET_PREFIXES = [
   '/welcome', '/auth', '/register', '/verify', '/reset-password', '/role', '/onboarding',
   '/impressum', '/datenschutz', '/agb', '/community', '/konto-loeschen', '/support', '/beta', '/unternehmen', '/blog',
   '/unsubscribe',
+  // Feyrn for Business is the venue's back office (often on a desktop) – no guest location prompt there.
+  '/business',
 ];
 
 /**

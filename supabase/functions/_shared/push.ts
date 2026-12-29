@@ -38,6 +38,8 @@ export const PUSH_TRIGGERS = {
   event_invite: true,
   event_host_decision: true,
   deal_nearby: true,
+  deal_expiring: true,
+  stamp_message: true,
 } as const;
 
 export interface PushRequest {

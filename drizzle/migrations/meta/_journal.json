@@ -267,6 +267,13 @@
       "when": 1798343633282,
       "tag": "0037_confirm_beta_welcome_mail_0036",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1798541048685,
+      "tag": "0038_stamp_deal_v2",
+      "breakpoints": true
     }
   ]
 }

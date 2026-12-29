@@ -393,6 +393,9 @@ const PERSONAL_PUSH: Record<string, { trigger: keyof typeof PUSH_TRIGGERS; url: 
   event_accepted: { trigger: 'event_host_decision', url: (id) => `/events/${id}` },
   event_declined: { trigger: 'event_host_decision', url: (id) => `/events/${id}` },
   deal_nearby: { trigger: 'deal_nearby', url: (id) => `/venues/${id}` },
+  // migration 0038: claimed deal ends within 3 h; card holder message set by the venue in FFB
+  deal_expiring: { trigger: 'deal_expiring', url: () => '/deals' },
+  stamp_message: { trigger: 'stamp_message', url: (id) => `/venues/${id}` },
 };
 
 async function handlePersonalPush(supabase: any, payload: any) {
@@ -408,7 +411,8 @@ async function handlePersonalPush(supabase: any, payload: any) {
 
   // Night-time matters: the host answers at 23:30, the deal is for right now. Those ignore quiet hours.
   // An invitation does too when the event starts within 12 h (tonight); later events wait for daytime.
-  let urgent = n.type !== 'event_invite';
+  // Venue marketing (card holder messages) respects quiet hours; everything else here is time-critical.
+  let urgent = n.type !== 'event_invite' && n.type !== 'stamp_message';
   if (n.type === 'event_invite') {
     const { data: ev } = await supabase.from('events').select('starts_at').eq('id', n.ref_id).maybeSingle();
     urgent = !!ev && new Date(ev.starts_at).getTime() - Date.now() < 12 * 3600_000;

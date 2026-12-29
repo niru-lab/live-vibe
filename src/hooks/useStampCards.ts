@@ -4,7 +4,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import { useProfile } from '@/hooks/useProfile';
 import type { Database } from '@/integrations/supabase/types';
-import type { MyStampCard, StampCard, StampCardStats, StampScanResult } from '@/lib/stampCards';
+import type { MessageFrequency, MyStampCard, StampCard, StampCardSettings, StampCardStats, StampScanResult } from '@/lib/stampCards';
 
 // Contract of drizzle/migrations/0028_stamp_cards.sql. Keep generated types untouched.
 type StampFunctions = {
@@ -14,6 +14,12 @@ type StampFunctions = {
   my_stamp_cards: { Args: Record<PropertyKey, never>; Returns: MyStampCard[] };
   scan_stamp_code: { Args: { _venue_id: string; _code: string }; Returns: StampScanResult[] };
   venue_stamp_card_stats: { Args: { _venue_id: string }; Returns: StampCardStats[] };
+  // migration 0038
+  owner_stamp_card_settings: { Args: { _venue_id: string }; Returns: StampCardSettings[] };
+  set_stamp_card_options: { Args: { _card_id: string; _ends_at: string | null; _max_members: number | null }; Returns: undefined };
+  set_stamp_card_messages: { Args: { _card_id: string; _frequency: string; _days: number[]; _time: string; _text: string | null }; Returns: undefined };
+  rotate_stamp_counter_token: { Args: { _card_id: string }; Returns: string };
+  set_stamp_card_muted: { Args: { _member_id: string; _muted: boolean }; Returns: undefined };
 };
 type StampDatabase = Omit<Database, 'public'> & {
   public: Omit<Database['public'], 'Functions'> & {
@@ -70,6 +76,61 @@ export const useStampCardStats = (venueId: string | null | undefined, enabled = 
       return (Array.isArray(data) ? data[0] : data) ?? null;
     },
   });
+
+/** Owner (FFB): counter QR, validity, member messages (migration 0038). Null until the migration runs. */
+export const useOwnerStampCardSettings = (venueId: string | null | undefined, enabled = true) =>
+  useQuery({
+    queryKey: ['owner-stamp-card-settings', venueId],
+    enabled: !!venueId && enabled,
+    retry: false,
+    queryFn: async (): Promise<StampCardSettings | null> => {
+      const { data, error } = await stampClient.rpc('owner_stamp_card_settings', { _venue_id: venueId! });
+      if (error) throw error;
+      const row = Array.isArray(data) ? data[0] : data;
+      return row ? { ...row, message_days: (row.message_days ?? []).map(Number) } : null;
+    },
+  });
+
+const invalidateSettings = (qc: ReturnType<typeof useQueryClient>, venueId: string) => {
+  qc.invalidateQueries({ queryKey: ['owner-stamp-card-settings', venueId] });
+  qc.invalidateQueries({ queryKey: ['owner-stamp-card', venueId] });
+};
+
+export const useSetStampCardOptions = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (v: { venueId: string; cardId: string; endsAt: string | null; maxMembers: number | null }) => {
+      const { error } = await stampClient.rpc('set_stamp_card_options', { _card_id: v.cardId, _ends_at: v.endsAt, _max_members: v.maxMembers });
+      if (error) throw error;
+    },
+    onSuccess: (_r, v) => invalidateSettings(qc, v.venueId),
+  });
+};
+
+export const useSetStampCardMessages = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (v: { venueId: string; cardId: string; frequency: MessageFrequency; days: number[]; time: string; text: string }) => {
+      const { error } = await stampClient.rpc('set_stamp_card_messages', {
+        _card_id: v.cardId, _frequency: v.frequency, _days: v.days, _time: v.time, _text: v.text.trim() || null,
+      });
+      if (error) throw error;
+    },
+    onSuccess: (_r, v) => invalidateSettings(qc, v.venueId),
+  });
+};
+
+export const useRotateCounterToken = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (v: { venueId: string; cardId: string }) => {
+      const { data, error } = await stampClient.rpc('rotate_stamp_counter_token', { _card_id: v.cardId });
+      if (error) throw error;
+      return data as string;
+    },
+    onSuccess: (_r, v) => invalidateSettings(qc, v.venueId),
+  });
+};
 
 const invalidateOwner = (qc: ReturnType<typeof useQueryClient>, venueId: string) => {
   qc.invalidateQueries({ queryKey: ['owner-stamp-card', venueId] });

@@ -70,6 +70,10 @@ export function notificationText(type: string, username: string): string {
       return `Neuer Live-Deal 🔥`;
     case 'deal_nearby':
       return `Deal in deiner Nähe 📍`;
+    case 'deal_expiring':
+      return `Dein Deal läuft bald ab ⏳`;
+    case 'stamp_message':
+      return `Neues von deiner Stempelkarte ☕`;
     default:
       return `${username} hat eine Aktion ausgeführt`;
   }
@@ -83,6 +87,7 @@ export function notificationHref(n: {
 }): string {
   if (n.type === 'follow' && n.actor?.username) return `/profile/${n.actor.username}`;
   if (n.ref_type === 'reviews') return '/reviews';
+  if (n.type === 'deal_expiring') return '/deals';
   if (n.type === 'review_reply' && n.ref_id) return `/venues/${n.ref_id}#venue-reviews`;
   if (n.ref_type === 'venue' && n.ref_id) return `/venues/${n.ref_id}`;
   if (n.type === 'bell_post' && n.ref_id) return `/feed?post=${n.ref_id}`;

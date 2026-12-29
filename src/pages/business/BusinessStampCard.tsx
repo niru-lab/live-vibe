@@ -9,6 +9,7 @@ import {
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { StampCardFace } from '@/components/stamps/StampCard';
+import { StampCardSettingsPanel } from '@/components/stamps/StampCardSettingsPanel';
 import { useBusiness } from '@/hooks/useBusiness';
 import { useOwnerStampCard, useSaveStampCard, useSetStampCardStatus, useStampCardStats } from '@/hooks/useStampCards';
 import { OFFER_CATEGORY_EMOJI, OFFER_CATEGORY_LABELS, type OfferCategory } from '@/lib/offers';
@@ -90,7 +91,7 @@ const StampCardEditor = ({ venueId, venueName, card, onDone }: { venueId: string
       <div className="space-y-2">
         <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Vorschau in der App</p>
         <StampCardFace venueName={venueName} reward={reward.trim() || '…'} stampsRequired={clampStamps(stamps)} stamps={Math.min(3, clampStamps(stamps) - 1)} category={category}
-          footer="Pro Besuch 1 Stempel · nach dem Kauf an der Bar scannen" />
+          footer="1 Stempel pro Tag · nach dem Kauf den Theken-QR scannen" />
       </div>
     </div>
   );
@@ -130,7 +131,7 @@ export default function BusinessStampCard() {
         <p className="text-xs font-medium uppercase tracking-[0.18em] text-primary">Feyrn for Business · im Basic-Plan inklusive</p>
         <h1 className="mt-2 flex items-center gap-2 font-display text-3xl font-bold"><Stamp weight="fill" className="h-7 w-7 text-primary" />Stempelkarte</h1>
         <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">
-          Gäste aktivieren die Karte in deinem Feyrn-Profil. Nach dem Kauf zeigen sie die Karte, ihr scannt in der Feyrn-App unter „Deals scannen“ – 1 Stempel pro Abend. Ist die Karte voll, gibt’s die Belohnung beim nächsten Besuch.
+          Gäste holen die Karte in deinem Feyrn-Profil. Nach dem Kauf scannen sie deinen Theken-QR – 1 Stempel pro Tag, nur direkt bei dir vor Ort. Ist die Karte voll, zeigen sie die Belohnung und halten sie vor euch gedrückt. Dein Team muss nichts scannen.
         </p>
       </header>
 
@@ -185,6 +186,7 @@ export default function BusinessStampCard() {
                 </ul>
               ) : <p className="mt-3 text-sm text-muted-foreground">Noch keine Scans.</p>}
             </div>
+            <StampCardSettingsPanel venueId={venueId} venueName={venue.name} reward={card.reward} />
           </div>
         </div>
       )}

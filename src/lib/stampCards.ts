@@ -38,11 +38,18 @@ export interface MyStampCard {
   reward_short_code: string | null;
   reward_earned_at: string | null;
   rewards_redeemed: number;
+  // migration 0038 (optional: missing until the migration runs)
+  ends_at?: string | null;
+  muted?: boolean;
+  reward_valid_until?: string | null;
+  card_ended?: boolean;
 }
 
 export type StampScanResultCode =
   | 'stamped' | 'reward_earned' | 'already_stamped' | 'reward_redeemed' | 'reward_already_redeemed'
-  | 'card_paused' | 'own_card' | 'wrong_venue' | 'not_found';
+  | 'card_paused' | 'own_card' | 'wrong_venue' | 'not_found'
+  // migration 0038: counter QR + press-and-hold
+  | 'no_card' | 'card_expired' | 'too_far' | 'location_off' | 'venue_location_missing' | 'reward_expired';
 
 export interface StampScanResult {
   result: StampScanResultCode;
@@ -81,6 +88,82 @@ export const STAMP_SCAN_MESSAGES: Record<StampScanResultCode, { title: string; h
   own_card: { title: 'Eigene Karte', hint: 'Team-Mitglieder können bei der eigenen Location nicht sammeln.', ok: false },
   wrong_venue: { title: 'Falscher Spot', hint: 'Diese Stempelkarte gehört zu einem anderen Spot.', ok: false },
   not_found: { title: 'Unbekannter Code', hint: 'Code prüfen oder QR-Code nochmal scannen.', ok: false },
+  no_card: { title: 'Noch keine Karte', hint: 'Hol dir zuerst die Stempelkarte im Profil der Location.', ok: false },
+  card_expired: { title: 'Karte abgelaufen', hint: 'Diese Stempelkarte gilt nicht mehr.', ok: false },
+  too_far: { title: 'Nicht vor Ort', hint: 'Stempeln geht nur direkt bei der Location.', ok: false },
+  location_off: { title: 'Standort aus', hint: 'Aktiviere deinen Standort, um zu stempeln und einzulösen.', ok: false },
+  venue_location_missing: { title: 'Adresse fehlt', hint: 'Die Location hat noch keine Adresse hinterlegt.', ok: false },
+  reward_expired: { title: 'Belohnung abgelaufen', hint: 'Die Einlösefrist ist vorbei.', ok: false },
+};
+
+// ── v2 (migration 0038): counter QR, validity, member messages ────────────────────
+export type MessageFrequency = 'off' | 'weekly_1' | 'weekly_2';
+
+export interface StampCardSettings {
+  card_id: string;
+  ends_at: string | null;
+  max_members: number | null;
+  members: number;
+  counter_token: string;
+  message_frequency: MessageFrequency;
+  message_days: number[];
+  message_time: string; // 'HH:MM:SS'
+  message_text: string | null;
+  venue_has_location: boolean;
+}
+
+export const COUNTER_URL_BASE = 'https://www.feyrn.de/s/';
+export const counterUrl = (token: string) => `${COUNTER_URL_BASE}${token}`;
+
+/** Accepts the full counter URL or the bare token ('t' + 32 hex). */
+export const parseCounterToken = (raw: string): string | null => {
+  const v = raw.trim();
+  const m = v.match(/(?:\/s\/)?(t[0-9a-f]{32})(?:[/?#].*)?$/i);
+  return m ? m[1].toLowerCase() : null;
+};
+
+export const WEEKDAYS: { iso: number; short: string }[] = [
+  { iso: 1, short: 'Mo' }, { iso: 2, short: 'Di' }, { iso: 3, short: 'Mi' }, { iso: 4, short: 'Do' },
+  { iso: 5, short: 'Fr' }, { iso: 6, short: 'Sa' }, { iso: 7, short: 'So' },
+];
+export const MESSAGE_TIMES = Array.from({ length: 25 }, (_, i) => {
+  const mins = 9 * 60 + i * 30; // 09:00 … 21:00
+  return `${String(Math.floor(mins / 60)).padStart(2, '0')}:${String(mins % 60).padStart(2, '0')}`;
+});
+export const MESSAGE_TEMPLATES = [
+  'Komm vorbei – dein nächster Stempel wartet!',
+  'Heute ist ein guter Tag für einen Stempel ☕',
+  'Neue Woche, neuer Stempel – wir freuen uns auf dich!',
+];
+export const daysNeeded = (f: MessageFrequency) => (f === 'weekly_2' ? 2 : f === 'weekly_1' ? 1 : 0);
+
+/** Toggle a weekday, keeping at most the number the frequency allows (oldest pick drops out). */
+export const toggleDay = (days: number[], iso: number, f: MessageFrequency): number[] => {
+  if (days.includes(iso)) return days.filter((d) => d !== iso);
+  const max = daysNeeded(f);
+  if (max === 0) return days;
+  return [...days, iso].slice(-max);
+};
+
+export const messageSettingsError = (f: MessageFrequency, days: number[], time: string, text: string): string | null => {
+  if (f === 'off') return null;
+  if (days.length !== daysNeeded(f)) return f === 'weekly_2' ? 'Wähle zwei Wochentage.' : 'Wähle einen Wochentag.';
+  if (time < '09:00' || time > '21:00') return 'Mitteilungen gehen nur zwischen 9 und 21 Uhr raus.';
+  const t = text.trim();
+  if (t && (t.length < 5 || t.length > 140)) return 'Der Text braucht 5 bis 140 Zeichen.';
+  return null;
+};
+
+export const stampV2ErrorMessage = (e: unknown): string => {
+  const m = String(e instanceof Error ? e.message : (e as { message?: string })?.message ?? e);
+  if (m.includes('ends_in_past')) return 'Das Ablaufdatum muss in der Zukunft liegen.';
+  if (m.includes('invalid_max_members')) return 'Anzahl Karten: 1 bis 100.000.';
+  if (m.includes('pick_one_day')) return 'Wähle einen Wochentag.';
+  if (m.includes('pick_two_days')) return 'Wähle zwei Wochentage.';
+  if (m.includes('invalid_time')) return 'Mitteilungen gehen nur zwischen 9 und 21 Uhr raus.';
+  if (m.includes('invalid_text')) return 'Der Text braucht 5 bis 140 Zeichen.';
+  if (m.includes('Could not find the function') || m.includes('does not exist')) return 'Diese Funktion wird gerade freigeschaltet – bitte später nochmal versuchen.';
+  return 'Das hat nicht geklappt. Bitte nochmal versuchen.';
 };
 
 export const stampScanMessage = (result: string | null | undefined) =>
