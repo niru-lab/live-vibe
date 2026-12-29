@@ -26,7 +26,7 @@ export default function AuthCallback() {
   }, [user, loading, navigate]);
 
   return (
-    <div className="flex min-h-[100dvh] items-center justify-center" style={{ background: '#08080f' }}>
+    <div className="screen-safe flex min-h-[100dvh] items-center justify-center" style={{ background: '#08080f' }}>
       <span className="inline-block h-6 w-6 animate-spin rounded-full border-2 border-purple-400/30 border-t-purple-400" />
     </div>
   );

@@ -215,7 +215,7 @@ export default function OnboardingFlow({ profileId, userId, initialUsername, ini
       style={{ background: '#0A0A0F', fontFamily: 'Inter, system-ui, sans-serif' }}
     >
       {/* Top bar: back + progress */}
-      <div className="sticky top-0 z-10" style={{ background: '#0A0A0F' }}>
+      <div className="sticky top-0 z-10" style={{ background: '#0A0A0F', paddingTop: 'env(safe-area-inset-top)' }}>
         <div className="flex items-center justify-between px-2 pt-3">
           <button
             onClick={goBack}
@@ -288,8 +288,9 @@ export default function OnboardingFlow({ profileId, userId, initialUsername, ini
 
       {/* Sticky CTA */}
       <div
-        className="fixed bottom-0 left-0 right-0 px-5 pb-6 pt-4"
+        className="fixed bottom-0 left-0 right-0 px-5 pt-4"
         style={{
+          paddingBottom: 'calc(env(safe-area-inset-bottom) + 20px)',
           background: 'linear-gradient(180deg, rgba(10,10,15,0) 0%, rgba(10,10,15,0.95) 30%, #0A0A0F 100%)',
         }}
       >

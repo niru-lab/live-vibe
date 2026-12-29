@@ -197,7 +197,7 @@ export default function Verify() {
   }
 
   return (
-    <div className="flex min-h-[100dvh] flex-col items-center justify-center px-6" style={{ background: '#08080f' }}>
+    <div className="screen-safe flex min-h-[100dvh] flex-col items-center justify-center px-6" style={{ background: '#08080f' }}>
       <motion.div
         initial={{ opacity: 0, scale: 0.95 }}
         animate={{ opacity: 1, scale: 1 }}

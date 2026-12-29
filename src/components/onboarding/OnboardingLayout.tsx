@@ -33,7 +33,7 @@ export default function OnboardingLayout({
   return (
     <div className="flex min-h-[100dvh] flex-col" style={{ background: '#08080f' }}>
       {/* Top bar */}
-      <div className="flex items-center justify-between px-5 pt-4">
+      <div className="flex items-center justify-between px-5" style={{ paddingTop: 'calc(env(safe-area-inset-top) + 16px)' }}>
         <div className="w-16">
           {step > 1 && onBack && (
             <button
@@ -91,7 +91,7 @@ export default function OnboardingLayout({
       </div>
 
       {/* Bottom CTA */}
-      <div className="flex items-center gap-3 px-6 pb-8 pt-4">
+      <div className="flex items-center gap-3 px-6 pt-4" style={{ paddingBottom: 'calc(env(safe-area-inset-bottom) + 24px)' }}>
         <div className="flex-1" />
         <button
           onClick={onNext}

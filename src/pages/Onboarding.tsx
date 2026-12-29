@@ -70,7 +70,7 @@ export default function Onboarding() {
   if (showSuccess) {
     const isEventer = profileType === 'eventer' || profileType === 'club' || profileType === 'organizer';
     return (
-      <div className="flex min-h-[100dvh] flex-col items-center justify-center" style={{ background: '#08080f' }}>
+      <div className="screen-safe flex min-h-[100dvh] flex-col items-center justify-center" style={{ background: '#08080f' }}>
         <motion.div
           initial={{ scale: 0 }}
           animate={{ scale: 1 }}

@@ -56,7 +56,7 @@ export default function RolePicker() {
 
 
   return (
-    <div className="relative flex min-h-[100dvh] flex-col items-center justify-center bg-background px-6">
+    <div className="screen-safe relative flex min-h-[100dvh] flex-col items-center justify-center bg-background px-6">
       <div className="pointer-events-none fixed inset-0 overflow-hidden">
         <div className="absolute -left-40 -top-40 h-80 w-80 rounded-full bg-primary/20 blur-[100px]" />
         <div className="absolute -bottom-40 -right-40 h-80 w-80 rounded-full bg-accent/20 blur-[100px]" />

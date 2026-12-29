@@ -36,7 +36,7 @@ export default function VenueOnboardingLayout({
         className="sticky top-0 z-10"
         style={{ background: 'rgba(10,10,15,0.85)', backdropFilter: 'blur(12px)' }}
       >
-        <div className="flex items-center gap-3 px-5 pt-4 pb-3">
+        <div className="flex items-center gap-3 px-5 pb-3" style={{ paddingTop: 'calc(env(safe-area-inset-top) + 16px)' }}>
           <button
             onClick={onBack}
             disabled={!onBack || step === 1}
@@ -64,7 +64,7 @@ export default function VenueOnboardingLayout({
       </div>
 
       {/* Content */}
-      <div className="flex-1 px-5 pt-6 pb-32">
+      <div className="flex-1 px-5 pt-6" style={{ paddingBottom: 'calc(env(safe-area-inset-bottom) + 128px)' }}>
         <div
           style={{
             background: '#12121A',
@@ -86,8 +86,8 @@ export default function VenueOnboardingLayout({
 
       {/* Sticky CTA */}
       <div
-        className="fixed inset-x-0 bottom-0 px-5 pb-6 pt-3"
-        style={{ background: 'linear-gradient(to top, #0A0A0F 60%, rgba(10,10,15,0))' }}
+        className="fixed inset-x-0 bottom-0 px-5 pt-3"
+        style={{ paddingBottom: 'calc(env(safe-area-inset-bottom) + 20px)', background: 'linear-gradient(to top, #0A0A0F 60%, rgba(10,10,15,0))' }}
       >
         <button
           onClick={onNext}

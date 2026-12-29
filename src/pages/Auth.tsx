@@ -150,7 +150,7 @@ export default function Auth() {
 
 
   return (
-    <div className="relative flex min-h-screen flex-col items-center justify-center bg-background p-4">
+    <div className="screen-safe relative flex min-h-screen flex-col items-center justify-center bg-background p-4">
       {!isNativeApp() && (
         <Button
           variant="outline"

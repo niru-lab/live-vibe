@@ -231,7 +231,7 @@ export default function OnboardingVenue() {
   if (success) {
     return (
       <div
-        className="relative flex min-h-[100dvh] flex-col items-center justify-center overflow-hidden"
+        className="screen-safe relative flex min-h-[100dvh] flex-col items-center justify-center overflow-hidden"
         style={{ background: '#0A0A0F' }}
       >
         {/* Confetti pulse */}

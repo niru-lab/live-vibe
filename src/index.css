@@ -554,3 +554,10 @@
 /* App feel: no sideways page scrolling when something is a few pixels too wide; no double-tap zoom.
    `clip` (not `hidden`) keeps position: sticky working. */
 html, body { overflow-x: clip; max-width: 100%; touch-action: manipulation; }
+
+/* Full-screen pages outside AppLayout (sign-in, onboarding, …): keep content clear of the
+   status bar / Dynamic Island and the home indicator on every iPhone. */
+.screen-safe {
+  padding-top: max(env(safe-area-inset-top), 1rem) !important;
+  padding-bottom: max(env(safe-area-inset-bottom), 1rem) !important;
+}

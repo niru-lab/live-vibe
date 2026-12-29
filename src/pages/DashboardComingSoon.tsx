@@ -69,7 +69,7 @@ function ComingSoon({ status }: { status?: string }) {
   });
 
   return (
-    <div className="relative flex min-h-[100dvh] flex-col overflow-hidden px-6" style={{ background: '#0A0A0F' }}>
+    <div className="screen-safe relative flex min-h-[100dvh] flex-col overflow-hidden px-6" style={{ background: '#0A0A0F' }}>
       <div className="pointer-events-none absolute left-1/2 top-1/3 h-[420px] w-[420px] -translate-x-1/2 rounded-full blur-[120px]" style={{ background: 'rgba(124,58,237,0.35)' }} />
       <button onClick={() => goBack(navigate)} aria-label="Zurück" className="relative z-10 mt-4 flex h-10 w-10 items-center justify-center">
         <CaretLeft size={24} color="rgba(255,255,255,0.7)" />
