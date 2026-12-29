@@ -1,0 +1,1 @@
+COMMENT ON FUNCTION public.ad_candidates(uuid) IS 'Feed ad scoring; multi-answer onboarding fields are split per answer (migration 0040).';

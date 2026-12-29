@@ -288,6 +288,13 @@
       "when": 1798544544272,
       "tag": "0040_onboarding_multi_answers",
       "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1798548406435,
+      "tag": "0041_confirm_onboarding_multi_answers_0040",
+      "breakpoints": true
     }
   ]
 }
