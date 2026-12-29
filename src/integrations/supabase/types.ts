@@ -772,6 +772,7 @@ export type Database = {
           activation_id: string | null
           created_at: string
           id: string
+          method: string
           offer_id: string | null
           result: string
           scanned_by: string | null
@@ -783,6 +784,7 @@ export type Database = {
           activation_id?: string | null
           created_at?: string
           id?: string
+          method?: string
           offer_id?: string | null
           result: string
           scanned_by?: string | null
@@ -793,6 +795,7 @@ export type Database = {
           activation_id?: string | null
           created_at?: string
           id?: string
+          method?: string
           offer_id?: string | null
           result?: string
           scanned_by?: string | null
@@ -1642,6 +1645,7 @@ export type Database = {
         Row: {
           activated_at: string
           claim_token: string
+          expiry_reminded_at: string | null
           id: string
           offer_id: string
           profile_id: string
@@ -1654,6 +1658,7 @@ export type Database = {
         Insert: {
           activated_at?: string
           claim_token: string
+          expiry_reminded_at?: string | null
           id?: string
           offer_id: string
           profile_id: string
@@ -1665,6 +1670,7 @@ export type Database = {
         Update: {
           activated_at?: string
           claim_token?: string
+          expiry_reminded_at?: string | null
           id?: string
           offer_id?: string
           profile_id?: string
@@ -2818,6 +2824,7 @@ export type Database = {
           id: string
           last_stamp_at: string | null
           last_stamp_night: string | null
+          muted: boolean
           profile_id: string
           qr_token: string
           short_code: string
@@ -2830,6 +2837,7 @@ export type Database = {
           id?: string
           last_stamp_at?: string | null
           last_stamp_night?: string | null
+          muted?: boolean
           profile_id: string
           qr_token: string
           short_code: string
@@ -2841,6 +2849,7 @@ export type Database = {
           id?: string
           last_stamp_at?: string | null
           last_stamp_night?: string | null
+          muted?: boolean
           profile_id?: string
           qr_token?: string
           short_code?: string
@@ -2866,6 +2875,48 @@ export type Database = {
             columns: ["profile_id"]
             isOneToOne: false
             referencedRelation: "public_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      stamp_card_private: {
+        Row: {
+          card_id: string
+          counter_token: string
+          last_message_on: string | null
+          message_days: number[]
+          message_frequency: string
+          message_text: string | null
+          message_time: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          card_id: string
+          counter_token: string
+          last_message_on?: string | null
+          message_days?: number[]
+          message_frequency?: string
+          message_text?: string | null
+          message_time?: string
+          updated_at?: string
+        }
+        Update: {
+          card_id?: string
+          counter_token?: string
+          last_message_on?: string | null
+          message_days?: number[]
+          message_frequency?: string
+          message_text?: string | null
+          message_time?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "stamp_card_private_card_id_fkey"
+            columns: ["card_id"]
+            isOneToOne: true
+            referencedRelation: "venue_stamp_cards"
             referencedColumns: ["id"]
           },
         ]
@@ -2935,10 +2986,11 @@ export type Database = {
           created_at: string
           id: string
           member_id: string | null
+          method: string
           result: string
           scanned_by: string | null
           scanner_user_id: string | null
-          venue_id: string
+          venue_id: string | null
         }
         ComputedFields: never
         Insert: {
@@ -2946,20 +2998,22 @@ export type Database = {
           created_at?: string
           id?: string
           member_id?: string | null
+          method?: string
           result: string
           scanned_by?: string | null
           scanner_user_id?: string | null
-          venue_id: string
+          venue_id?: string | null
         }
         Update: {
           card_id?: string | null
           created_at?: string
           id?: string
           member_id?: string | null
+          method?: string
           result?: string
           scanned_by?: string | null
           scanner_user_id?: string | null
-          venue_id?: string
+          venue_id?: string | null
         }
         Relationships: [
           {
@@ -3817,7 +3871,9 @@ export type Database = {
           category: string
           created_at: string
           created_by: string | null
+          ends_at: string | null
           id: string
+          max_members: number | null
           min_age: number | null
           reward: string
           stamps_required: number
@@ -3830,7 +3886,9 @@ export type Database = {
           category?: string
           created_at?: string
           created_by?: string | null
+          ends_at?: string | null
           id?: string
+          max_members?: number | null
           min_age?: number | null
           reward: string
           stamps_required: number
@@ -3842,7 +3900,9 @@ export type Database = {
           category?: string
           created_at?: string
           created_by?: string | null
+          ends_at?: string | null
           id?: string
+          max_members?: number | null
           min_age?: number | null
           reward?: string
           stamps_required?: number
@@ -4150,6 +4210,7 @@ export type Database = {
         }
         Returns: string
       }
+      apply_stamp: { Args: { _member_id: string }; Returns: string }
       archive_old_events: {
         Args: Record<PropertyKey, never>
         Returns: undefined
@@ -4387,6 +4448,10 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      geo_distance_m: {
+        Args: { _lat1: number; _lat2: number; _lng1: number; _lng2: number }
+        Returns: number
+      }
       get_user_room_ids: { Args: { _profile_id: string }; Returns: string[] }
       has_role: {
         Args: {
@@ -4502,11 +4567,14 @@ export type Database = {
       my_stamp_cards: {
         Args: Record<PropertyKey, never>
         Returns: {
+          card_ended: boolean
           card_id: string
           card_status: string
           category: string
+          ends_at: string
           last_stamp_at: string
           member_id: string
+          muted: boolean
           qr_token: string
           reward: string
           reward_earned_at: string
@@ -4514,6 +4582,7 @@ export type Database = {
           reward_qr_token: string
           reward_short_code: string
           reward_text: string
+          reward_valid_until: string
           rewards_redeemed: number
           short_code: string
           stamped_tonight: boolean
@@ -4528,6 +4597,7 @@ export type Database = {
         Args: { _lat: number; _lng: number; _max_km?: number }
         Returns: string
       }
+      new_counter_token: { Args: Record<PropertyKey, never>; Returns: string }
       nightlife_night: { Args: { _ts: string }; Returns: string }
       offer_activation_count: { Args: { _offer_id: string }; Returns: number }
       offers_remaining: {
@@ -4538,6 +4608,16 @@ export type Database = {
           taken: number
         }[]
       }
+      on_site_problem: {
+        Args: {
+          _accuracy: number
+          _lat: number
+          _lng: number
+          _pid: string
+          _venue_id: string
+        }
+        Returns: string
+      }
       open_review_invitation: {
         Args: {
           _at: string
@@ -4546,6 +4626,21 @@ export type Database = {
           _venue_id: string
         }
         Returns: undefined
+      }
+      owner_stamp_card_settings: {
+        Args: { _venue_id: string }
+        Returns: {
+          card_id: string
+          counter_token: string
+          ends_at: string
+          max_members: number
+          members: number
+          message_days: number[]
+          message_frequency: string
+          message_text: string
+          message_time: string
+          venue_has_location: boolean
+        }[]
       }
       pause_venue_ads_over_limit: {
         Args: { _venue_id: string }
@@ -4556,6 +4651,14 @@ export type Database = {
         Returns: number
       }
       purge_user_data: { Args: { _user_id: string }; Returns: undefined }
+      queue_deal_expiry_reminders: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      queue_stamp_card_messages: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       random_code: { Args: { _len: number }; Returns: string }
       read_email_batch: {
         Args: { batch_size: number; queue_name: string; vt: number }
@@ -4582,6 +4685,35 @@ export type Database = {
           offer_type: string
           redeemed_at: string
           result: string
+        }[]
+      }
+      redeem_deal_by_hold: {
+        Args: {
+          _accuracy?: number
+          _activation_id: string
+          _lat: number
+          _lng: number
+        }
+        Returns: {
+          display_text: string
+          offer_title: string
+          redeemed_at: string
+          result: string
+          venue_name: string
+        }[]
+      }
+      redeem_stamp_reward_by_hold: {
+        Args: {
+          _accuracy?: number
+          _lat: number
+          _lng: number
+          _reward_id: string
+        }
+        Returns: {
+          redeemed_at: string
+          result: string
+          reward: string
+          venue_name: string
         }[]
       }
       remove_venue_staff: {
@@ -4614,6 +4746,10 @@ export type Database = {
       review_report_counts_as_guest: {
         Args: { _reporter: string; _venue_id: string }
         Returns: boolean
+      }
+      rotate_stamp_counter_token: {
+        Args: { _card_id: string }
+        Returns: string
       }
       save_stamp_card: {
         Args: {
@@ -4658,11 +4794,46 @@ export type Database = {
         Args: { _enabled: boolean; _source?: string }
         Returns: boolean
       }
+      set_stamp_card_messages: {
+        Args: {
+          _card_id: string
+          _days: number[]
+          _frequency: string
+          _text: string
+          _time: string
+        }
+        Returns: undefined
+      }
+      set_stamp_card_muted: {
+        Args: { _member_id: string; _muted: boolean }
+        Returns: undefined
+      }
+      set_stamp_card_options: {
+        Args: { _card_id: string; _ends_at: string; _max_members: number }
+        Returns: undefined
+      }
       set_stamp_card_status: {
         Args: { _card_id: string; _status: string }
         Returns: undefined
       }
       skip_venue_review: { Args: { _invitation_id: string }; Returns: number }
+      stamp_by_counter: {
+        Args: { _accuracy?: number; _lat: number; _lng: number; _token: string }
+        Returns: {
+          card_id: string
+          open_rewards: number
+          result: string
+          reward: string
+          stamps: number
+          stamps_required: number
+          venue_id: string
+          venue_name: string
+        }[]
+      }
+      stamp_reward_valid_until: {
+        Args: { _card_ends_at: string }
+        Returns: string
+      }
       start_venue_business: { Args: { _venue_id: string }; Returns: undefined }
       submit_venue_review: {
         Args: {
@@ -4869,6 +5040,8 @@ export type Database = {
         | "review_request"
         | "review_reply"
         | "deal_nearby"
+        | "deal_expiring"
+        | "stamp_message"
       outbox_status: "pending" | "processing" | "done" | "failed"
       post_type: "normal" | "moment_x"
       profile_type: "user" | "club" | "organizer" | "eventer"
@@ -5050,6 +5223,8 @@ export const Constants = {
         "review_request",
         "review_reply",
         "deal_nearby",
+        "deal_expiring",
+        "stamp_message",
       ],
       outbox_status: ["pending", "processing", "done", "failed"],
       post_type: ["normal", "moment_x"],

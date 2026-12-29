@@ -1,0 +1,1 @@
+COMMENT ON TABLE public.stamp_card_private IS 'Stempelkarte v2 (0038): Theken-QR-Token und Mitteilungs-Einstellungen je Karte, nur per RPC.';
