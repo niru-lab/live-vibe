@@ -16,6 +16,7 @@ import {
 } from '@/hooks/useCards';
 import { useAuth } from '@/contexts/AuthContext';
 import { CaretLeft, DotsThree } from '@phosphor-icons/react';
+import { goBack } from '@/lib/goBack';
 
 const Cards = () => {
   const navigate = useNavigate();
@@ -64,7 +65,7 @@ const Cards = () => {
               <div className="flex items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => navigate(-1)}
+                  onClick={() => goBack(navigate)}
                   aria-label="Zurück"
                   className="flex h-11 w-11 items-center justify-center rounded-full text-foreground"
                 >

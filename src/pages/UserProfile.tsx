@@ -26,6 +26,7 @@ import { SendMessageDialog } from '@/components/messaging/SendMessageDialog';
 import { useAnalyticsConsent } from '@/hooks/useAnalyticsConsent';
 import { track } from '@/lib/analytics';
 import { recordAdInterest } from '@/hooks/useFeedAds';
+import { goBack } from '@/lib/goBack';
 
 export default function UserProfile() {
   const { username } = useParams<{ username: string }>();
@@ -106,7 +107,7 @@ export default function UserProfile() {
       <AppLayout>
         <div className="min-h-screen bg-[#0A0A0F] flex flex-col items-center justify-center p-6 text-center">
           <p className="text-white text-lg font-bold mb-2">Profil nicht gefunden</p>
-          <Button variant="outline" onClick={() => navigate(-1)}>Zurück</Button>
+          <Button variant="outline" onClick={() => goBack(navigate)}>Zurück</Button>
         </div>
       </AppLayout>
     );
@@ -127,7 +128,7 @@ export default function UserProfile() {
           <p className="text-xs text-muted-foreground mb-5 max-w-[260px]">
             Dieses Profil ist für dich nicht sichtbar. Blockierungen kannst du in den Einstellungen verwalten.
           </p>
-          <Button variant="outline" onClick={() => navigate(-1)}>Zurück</Button>
+          <Button variant="outline" onClick={() => goBack(navigate)}>Zurück</Button>
         </div>
       </AppLayout>
     );
@@ -138,7 +139,7 @@ export default function UserProfile() {
       <div className="fixed inset-0 -z-10 bg-background" />
       <div className="min-h-screen" data-testid="profile-container">
         <header className="flex items-center justify-between px-4 py-4" style={{ paddingTop: 'calc(env(safe-area-inset-top) + 16px)' }}>
-          <Button variant="ghost" size="icon" className="h-9 w-9 rounded-full glass-pill" onClick={() => navigate(-1)}>
+          <Button variant="ghost" size="icon" className="h-9 w-9 rounded-full glass-pill" onClick={() => goBack(navigate)}>
             <ArrowLeft weight="bold" className="h-4 w-4 text-foreground" />
           </Button>
           <DropdownMenu>
@@ -289,7 +290,7 @@ export default function UserProfile() {
         open={blockConfirmOpen}
         onOpenChange={setBlockConfirmOpen}
         target={{ id: profile.id, username: profile.username, display_name: profile.display_name, avatar_url: profile.avatar_url }}
-        onBlocked={() => navigate(-1)}
+        onBlocked={() => goBack(navigate)}
       />
 
       <PostDetailDialog

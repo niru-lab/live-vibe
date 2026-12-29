@@ -7,6 +7,7 @@ import { motion } from 'framer-motion';
 import { ArrowLeft } from '@phosphor-icons/react';
 import { EulaConsent } from '@/components/legal/EulaConsent';
 import { z } from 'zod';
+import { goBack } from '@/lib/goBack';
 
 const emailSchema = z.string().email('Bitte gib eine gültige E-Mail ein');
 const phoneSchema = z.string().min(6, 'Bitte gib eine gültige Nummer ein');
@@ -86,22 +87,24 @@ export default function Register() {
     borderRadius: 10,
     color: '#fff',
     padding: '12px 14px',
-    fontSize: 14,
+    fontSize: 16,
     width: '100%',
+    minWidth: 0,
     outline: 'none',
   };
 
   return (
-    <div className="flex min-h-[100dvh] flex-col px-6 pt-14" style={{ background: '#08080f' }}>
+    <div className="flex min-h-[100dvh] flex-col overflow-x-hidden px-6" style={{ background: '#08080f', paddingTop: 'calc(env(safe-area-inset-top) + 16px)', paddingBottom: 'calc(env(safe-area-inset-bottom) + 24px)' }}>
       <motion.div
         initial={{ opacity: 0, x: -10 }}
         animate={{ opacity: 1, x: 0 }}
         transition={{ duration: 0.15 }}
       >
         <button
-          onClick={() => navigate(-1)}
-          className="mb-6 flex items-center gap-1 text-sm"
-          style={{ color: '#888' }}
+          onClick={() => goBack(navigate)}
+          className="-ml-2 mb-4 flex h-11 w-11 items-center justify-center rounded-full text-sm"
+          style={{ color: '#bbb' }}
+          aria-label="Zurück"
         >
           <ArrowLeft size={18} weight="bold" />
         </button>
@@ -185,12 +188,15 @@ export default function Register() {
             <div className="flex gap-2">
               <div
                 className="flex items-center rounded-xl px-3 text-sm text-white"
-                style={{ background: '#111120', border: '0.5px solid #2a2a3a', minWidth: 60 }}
+                style={{ background: '#111120', border: '0.5px solid #2a2a3a', minWidth: 60, flexShrink: 0 }}
               >
                 {countryCode}
               </div>
               <input
                 type="tel"
+                inputMode="tel"
+                autoComplete="tel-national"
+                className="min-w-0 flex-1"
                 placeholder="1234567890"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}

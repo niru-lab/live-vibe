@@ -1,6 +1,7 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft, EnvelopeSimple } from '@phosphor-icons/react';
+import { goBack } from '@/lib/goBack';
 
 /** Public support page (App Store "Support URL"). Reachable without login. */
 const FAQ: { q: string; a: string }[] = [
@@ -18,7 +19,7 @@ export default function Support() {
     <div className="min-h-screen bg-background text-foreground">
       <header className="sticky top-0 z-10 border-b border-border/50 bg-background/80 px-4 py-3 backdrop-blur" style={{ paddingTop: 'calc(env(safe-area-inset-top) + 12px)' }}>
         <Button variant="ghost" size="icon" className="h-9 w-9 rounded-full" aria-label="Zurück"
-          onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/'))}>
+          onClick={() => goBack(navigate, '/')}>
           <ArrowLeft weight="thin" size={20} />
         </Button>
       </header>

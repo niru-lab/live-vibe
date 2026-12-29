@@ -34,6 +34,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { SafetyMenu } from '@/components/moderation/SafetyMenu';
 import { ArrowLeft, CalendarBlank, Clock, MapPin, Users, CurrencyEur, TShirt, CheckCircle, XCircle, ShareNetwork, Flame, UserCheck, Trash, Camera, X } from '@phosphor-icons/react';
 import { cn, getEventStatus } from '@/lib/utils';
+import { goBack } from '@/lib/goBack';
 
 const categoryEmojis: Record<string, string> = { club: '🎧', house_party: '🏠', bar: '🍸', festival: '🎪', concert: '🎤', other: '✨' };
 
@@ -140,7 +141,7 @@ export default function EventDetail() {
   return (
     <AppLayout hideNav>
       <header className="sticky top-0 z-40 flex items-center justify-between border-b border-border/50 bg-background/80 p-4 backdrop-blur-xl" style={{ paddingTop: 'calc(env(safe-area-inset-top) + 16px)' }}>
-        <Button variant="ghost" size="icon" onClick={() => window.history.length > 1 ? navigate(-1) : navigate('/events')}><ArrowLeft weight="thin" className="h-5 w-5" /></Button>
+        <Button variant="ghost" size="icon" onClick={() => goBack(navigate, '/events')}><ArrowLeft weight="thin" className="h-5 w-5" /></Button>
         <div className="flex items-center gap-2">
           <Button variant="ghost" size="icon" onClick={handleShare}><ShareNetwork weight="thin" className="h-5 w-5" /></Button>
           {!isCreator && event?.id && (

@@ -29,6 +29,7 @@ import { takePendingPostMedia } from '@/lib/pendingPostMedia';
 import { LocationPromptSheet } from '@/components/location/LocationPromptSheet';
 import { readPosition } from '@/lib/geo';
 import { Camera, MapPin, Sparkle, Lightning, SpinnerGap, Clock, UserPlus, X, CaretDown, ImageSquare, PencilSimple, MusicNote, ArrowRight, Storefront } from '@phosphor-icons/react';
+import { goBack as historyBack } from '@/lib/goBack';
 
 type Step = 1 | 2 | 3;
 
@@ -211,7 +212,7 @@ export default function CreatePost() {
   const goBack = () => {
     if (step === 3) { setStep(simple ? 1 : 2); return; }
     if (step === 2) { setStep(1); return; }
-    if (window.history.length > 1) navigate(-1); else navigate('/');
+    historyBack(navigate, '/');
   };
 
   // A Moment-X without location must show the error inside the (opened) location row.

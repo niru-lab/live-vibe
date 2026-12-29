@@ -18,6 +18,7 @@ import { NATIVE_AUTH_EVENT } from '@/components/auth/NativeAuthBridge';
 import { z } from 'zod';
 import { resolvePostAuthRoute } from '@/lib/authRouting';
 import { authReturnDestination } from '@/lib/authDestination';
+import { goBack } from '@/lib/goBack';
 
 const emailSchema = z.string().email('Bitte gib eine gültige E-Mail-Adresse ein');
 const passwordSchema = z.string().min(6, 'Passwort muss mindestens 6 Zeichen haben');
@@ -157,7 +158,7 @@ export default function Auth() {
           data-testid="auth-back"
           aria-label="Zurück zur Startseite"
           // Back to where the visitor came from on feyrn.de; direct visits go to the start page.
-          onClick={() => ((window.history.state?.idx ?? 0) > 0 ? navigate(-1) : navigate('/'))}
+          onClick={() => ((window.history.state?.idx ?? 0) > 0 ? goBack(navigate) : navigate('/'))}
           className="absolute left-4 top-4 z-20 gap-1.5 border-border/60 bg-background/40 text-xs text-foreground hover:bg-muted/40 sm:left-6 sm:top-6 sm:text-sm"
         >
           <ArrowLeft className="h-4 w-4" /> Zurück

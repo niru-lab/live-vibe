@@ -16,6 +16,7 @@ import { scanMessage, shouldProcessScan, staffInviteLink } from '@/lib/dealScan'
 import { useScanStampCode } from '@/hooks/useStampCards';
 import { parseScanCode, stampScanMessage, type StampScanResult } from '@/lib/stampCards';
 import { cn } from '@/lib/utils';
+import { goBack } from '@/lib/goBack';
 
 /** Owner: invite and remove bar staff (scan-only access). */
 const StaffManager = ({ venueId, venueName }: { venueId: string; venueName: string }) => {
@@ -132,7 +133,7 @@ export default function ScanDeals() {
     <AppLayout>
       <div className="mx-auto min-h-screen max-w-md px-4 pb-28" style={{ paddingTop: 'calc(env(safe-area-inset-top) + 12px)' }}>
         <header className="mb-4 flex items-center gap-2">
-          <Button variant="ghost" size="icon" className="h-9 w-9 rounded-full glass-pill" onClick={() => navigate(-1)} aria-label="Zurück">
+          <Button variant="ghost" size="icon" className="h-9 w-9 rounded-full glass-pill" onClick={() => goBack(navigate)} aria-label="Zurück">
             <ArrowLeft weight="bold" className="h-4 w-4" />
           </Button>
           <div className="min-w-0">

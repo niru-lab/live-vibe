@@ -5,6 +5,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { useAdminReviews, useModerateReview, type ReviewModerationAction } from '@/hooks/useReviews';
+import { goBack } from '@/lib/goBack';
 
 const REASONS: Record<string, string> = {
   spam: 'Spam', harassment: 'Belästigung', nudity: 'Nacktheit', violence: 'Gewalt', illegal: 'Illegal', other: 'Sonstiges',
@@ -67,7 +68,7 @@ export default function AdminReports() {
   return (
     <div className="min-h-[100dvh] bg-background px-4 pb-10">
       <header className="flex items-center gap-2 py-3" style={{ paddingTop: 'calc(env(safe-area-inset-top) + 12px)' }}>
-        <button onClick={() => navigate(-1)} aria-label="Zurück" className="flex h-10 w-10 items-center justify-center"><CaretLeft size={24} /></button>
+        <button onClick={() => goBack(navigate)} aria-label="Zurück" className="flex h-10 w-10 items-center justify-center"><CaretLeft size={24} /></button>
         <h1 className="text-lg font-bold text-foreground">Meldungen</h1>
       </header>
       {isLoading && <p className="text-sm text-muted-foreground">Lädt…</p>}

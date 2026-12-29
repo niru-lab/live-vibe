@@ -15,6 +15,7 @@ import { VenueRatingBadge, VenueReviewsPanel } from '@/components/reviews/VenueR
 import { BellButton } from '@/components/profile/BellButton';
 import { ArrowLeft, MapPin } from 'lucide-react';
 import { recordAdInterest } from '@/hooks/useFeedAds';
+import { goBack } from '@/lib/goBack';
 
 export default function VenueProfile() {
   const { id } = useParams<{ id: string }>();
@@ -59,7 +60,7 @@ export default function VenueProfile() {
     <AppLayout>
       <div className="mx-auto max-w-2xl px-4 pb-24 pt-4">
         <button
-          onClick={() => navigate(-1)}
+          onClick={() => goBack(navigate)}
           className="mb-3 flex min-h-[44px] items-center gap-1 text-sm text-muted-foreground"
         >
           <ArrowLeft className="h-4 w-4" /> Zurück

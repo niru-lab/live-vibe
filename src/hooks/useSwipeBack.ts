@@ -1,11 +1,12 @@
 import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { goBack } from '@/lib/goBack';
 
 /**
  * Global edge-swipe-back gesture (iOS/Android style).
  * - Triggers only when touch starts in the left ~24px edge of the screen.
  * - Requires a clearly horizontal rightward swipe (>72px and ratio > 1.4).
- * - Calls onSwipe (default: navigate(-1)).
+ * - Calls onSwipe (default: goBack(navigate)).
  */
 export function useSwipeBack(options?: { onSwipe?: () => void; disabled?: boolean }) {
   const navigate = useNavigate();
@@ -38,7 +39,7 @@ export function useSwipeBack(options?: { onSwipe?: () => void; disabled?: boolea
       const dy = t.clientY - startY;
       if (dx > 72 && Math.abs(dx) > Math.abs(dy) * 1.4) {
         if (options?.onSwipe) options.onSwipe();
-        else navigate(-1);
+        else goBack(navigate);
       }
       startX = startY = null;
       startedFromEdge = false;

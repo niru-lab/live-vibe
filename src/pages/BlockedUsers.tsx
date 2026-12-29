@@ -16,6 +16,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { useMyBlockedProfiles, useUnblockUser } from '@/hooks/useBlockUser';
+import { goBack } from '@/lib/goBack';
 
 export default function BlockedUsers() {
   const navigate = useNavigate();
@@ -32,7 +33,7 @@ export default function BlockedUsers() {
             variant="ghost"
             size="icon"
             className="h-9 w-9 rounded-full"
-            onClick={() => navigate(-1)}
+            onClick={() => goBack(navigate)}
             aria-label="Zurück"
           >
             <CaretLeft weight="bold" className="h-5 w-5" />

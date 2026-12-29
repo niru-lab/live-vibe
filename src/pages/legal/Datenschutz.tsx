@@ -1,6 +1,7 @@
 import { useNavigate, Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft } from '@phosphor-icons/react';
+import { goBack } from '@/lib/goBack';
 
 function LegalPage({ title, children }: { title: string; children: React.ReactNode }) {
   const navigate = useNavigate();
@@ -11,7 +12,7 @@ function LegalPage({ title, children }: { title: string; children: React.ReactNo
           variant="ghost"
           size="icon"
           className="h-9 w-9 rounded-full"
-          onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/'))}
+          onClick={() => goBack(navigate, '/')}
           aria-label="Zurück"
         >
           <ArrowLeft weight="thin" size={20} />

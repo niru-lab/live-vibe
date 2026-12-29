@@ -30,6 +30,7 @@ import { resolveVenueInsight } from '@/lib/venueInsights';
 import { VenueFirstEventNudge } from '@/components/events/VenueFirstEventNudge';
 import { VenueOffersSection } from '@/components/offers/VenueOffersSection';
 import { track } from '@/lib/analytics';
+import { goBack } from '@/lib/goBack';
 
 type Tab = 'overview' | 'events' | 'content' | 'offers';
 type Sort = 'upcoming' | 'newest' | 'rsvp' | 'engagement';
@@ -161,7 +162,7 @@ export default function VenueDashboard() {
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
             <button
-              onClick={() => navigate(-1)}
+              onClick={() => goBack(navigate)}
               aria-label="Zurück"
               className="flex h-9 w-9 items-center justify-center rounded-full bg-muted/60 text-muted-foreground"
             >

@@ -28,6 +28,7 @@ import { MapPin, CurrencyEur, TShirt, Camera, MusicNote, Lock, Globe, Users, Cal
 import { DetailRow, PrimaryAction, WizardHeader } from '@/components/create/WizardParts';
 import { cn } from '@/lib/utils';
 import { sendEventInvites, inviteToastText } from '@/lib/eventInvites';
+import { goBack as historyBack } from '@/lib/goBack';
 
 interface MediaItem { id: string; file: File; previewUrl: string; type: 'image' | 'video'; }
 
@@ -188,7 +189,7 @@ export default function CreateEvent() {
   };
   const goBack = () => {
     if (step > 1) { setStep((step - 1) as Step); return; }
-    if (window.history.length > 1) navigate(-1); else navigate('/events');
+    historyBack(navigate, '/events');
   };
   // A field from an earlier step is invalid on submit → jump there so the message is visible.
   const onInvalid = (errors: Partial<Record<keyof EventFormData, unknown>>) => {
