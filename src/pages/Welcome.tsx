@@ -143,7 +143,7 @@ export default function Welcome() {
                 variant="outline"
                 className="h-12 w-full border-primary/35 bg-primary/10 text-foreground shadow-[0_0_24px_hsl(var(--primary)/0.08)] transition-all duration-300 hover:border-primary hover:bg-primary/20 hover:shadow-[0_0_36px_hsl(var(--primary)/0.38)]"
               >
-                Mit E-Mail oder Nummer anmelden
+                Mit E-Mail anmelden
                 <ArrowRight className="ml-1 h-4 w-4" />
               </Button>
             </motion.div>
