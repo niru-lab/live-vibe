@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Trash } from '@phosphor-icons/react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -14,7 +14,7 @@ import { GENRES } from '@/components/onboarding/steps/StepGenres';
 import { DRINKS } from '@/components/onboarding/steps/StepDrink';
 import { AD_AGE_GROUPS, AD_MAX_CITIES, AD_MAX_TAGS, AD_REACH_OPTIONS, adAudienceSummary, promotesAlcohol, type AdReach } from '@/lib/feedAds';
 import { VENUE_TYPES } from '@/lib/onboardingChoices';
-import { BUSINESS_PLANS, canActivateAd } from '@/lib/businessPlans';
+import { BUSINESS_PLANS, adReachErrorMessage, canActivateAd, canUseAdReach } from '@/lib/businessPlans';
 
 const STATUS_LABEL: Record<VenueAd['status'], string> = { draft: 'Entwurf', active: 'Aktiv', paused: 'Pausiert' };
 const today = () => new Date().toISOString().slice(0, 10);
@@ -65,6 +65,7 @@ function TagPicker({ label, options, selected, onChange, max = AD_MAX_TAGS, empt
 
 export default function BusinessAds() {
   const { venue, plan } = useBusiness();
+  const navigate = useNavigate();
   const ads = useVenueAds(venue?.id);
   const createAd = useCreateAd();
   const setStatus = useSetAdStatus();
@@ -100,6 +101,7 @@ export default function BusinessAds() {
     if (cleanTitle.length < 3) return toast.error('Der Titel braucht mindestens 3 Zeichen.');
     if (endsOn && endsOn <= startsOn) return toast.error('Das Ende muss nach dem Start liegen.');
     if (reach === 'cities' && targetCities.length === 0) return toast.error('Wähl mindestens eine Stadt aus.');
+    if (!canUseAdReach(plan, reach)) return toast.error(adReachErrorMessage(reach === 'germany' ? 'AD_REACH_LOCKED' : 'AD_REACH_REQUIRES_PRO')!);
     try {
       await createAd.mutateAsync({
         venue_id: venue.id,
@@ -118,8 +120,8 @@ export default function BusinessAds() {
       setTitle(''); setBody(''); setEndsOn(''); setReach('city'); setGenres([]); setDrinks([]); setEventId(NO_EVENT);
       setTargetCities([]); setAgeLabels([]); setVenueTypes([]);
       toast.success('Anzeige als Entwurf gespeichert.');
-    } catch {
-      toast.error('Die Anzeige konnte nicht gespeichert werden.');
+    } catch (err) {
+      toast.error(adReachErrorMessage(err) ?? 'Die Anzeige konnte nicht gespeichert werden.');
     }
   };
 
@@ -129,7 +131,7 @@ export default function BusinessAds() {
       await setStatus.mutateAsync({ id: ad.id, status: on ? 'active' : 'paused' });
     } catch (err) {
       const limit = String((err as { message?: string })?.message ?? '').includes('AD_LIMIT_REACHED');
-      toast.error(limit ? limitText : 'Das hat nicht geklappt. Bitte versuch es erneut.');
+      toast.error(limit ? limitText : adReachErrorMessage(err) ?? 'Das hat nicht geklappt. Bitte versuch es erneut.');
     }
   };
 
@@ -176,19 +178,42 @@ export default function BusinessAds() {
           <fieldset className="space-y-1.5">
             <legend className="text-sm font-medium">Ort</legend>
             <div className="grid gap-2 pt-1.5" role="radiogroup" aria-label="Ort">
-              {AD_REACH_OPTIONS.map((option) => (
-                <button
-                  key={option.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={reach === option.id}
-                  onClick={() => setReach(option.id)}
-                  className={`flex items-baseline justify-between gap-3 rounded-xl border px-3 py-2 text-left transition-colors ${reach === option.id ? 'border-primary bg-primary/15' : 'border-border hover:border-primary/50'}`}
-                >
-                  <span className="text-sm font-medium">{option.label}</span>
-                  <span className="text-right text-xs text-muted-foreground">{option.id === 'city' && venue?.city ? `Gäste aus ${venue.city}` : option.hint}</span>
-                </button>
-              ))}
+              {AD_REACH_OPTIONS.map((option) => {
+                const allowed = canUseAdReach(plan, option.id);
+                const lockHint = option.id === 'germany' ? 'Deutschland-Boost folgt' : 'Ab Pro';
+                return (
+                  <button
+                    key={option.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={reach === option.id}
+                    aria-disabled={!allowed}
+                    data-testid={`ad-reach-${option.id}`}
+                    onClick={() => {
+                      if (allowed) return setReach(option.id);
+                      if (option.id === 'cities') {
+                        toast.message('Ausgewählte Städte gibt es ab Pro', {
+                          description: 'Mit Pro erreichst du Gäste in bis zu 10 Städten.',
+                          action: { label: 'Pläne ansehen', onClick: () => navigate('/business/plans') },
+                        });
+                      } else {
+                        toast.message('Deutschland-Boost folgt', { description: 'Deutschlandweite Anzeigen kommen bald als eigenes Paket.' });
+                      }
+                    }}
+                    className={`flex items-baseline justify-between gap-3 rounded-xl border px-3 py-2 text-left transition-colors ${reach === option.id ? 'border-primary bg-primary/15' : 'border-border hover:border-primary/50'} ${allowed ? '' : 'opacity-60'}`}
+                  >
+                    <span className="flex items-center gap-2 text-sm font-medium">
+                      {option.label}
+                      {!allowed && (
+                        <span className="whitespace-nowrap rounded-full border border-primary/40 bg-primary/10 px-1.5 py-0.5 text-[10px] font-semibold text-primary" data-testid={`ad-reach-${option.id}-lock`}>
+                          {lockHint}
+                        </span>
+                      )}
+                    </span>
+                    <span className="text-right text-xs text-muted-foreground">{option.id === 'city' && venue?.city ? `Gäste aus ${venue.city}` : option.hint}</span>
+                  </button>
+                );
+              })}
             </div>
           </fieldset>
           {reach === 'cities' && (

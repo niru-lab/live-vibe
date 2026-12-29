@@ -302,6 +302,13 @@
       "when": 1798548407435,
       "tag": "0042_hold_rate_limit",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1798548408435,
+      "tag": "0043_ad_reach_plan_gate",
+      "breakpoints": true
     }
   ]
 }

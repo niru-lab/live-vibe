@@ -91,3 +91,6 @@
 ## User onboarding v2 (7 steps, migration 0040)
 - `OnboardingFlow` has 7 steps (`src/lib/onboardingSteps.ts`: `ONBOARDING_TOTAL`, `stepSchema` with `.min(1)`, `canProceedStep`, `resumeStep` maps old 13-step progress): 1 Alter + Name + Einwilligungen (under 16 locked, saved after step 1) · 2 Städte + Venue-Arten · 3 Genres + Artists (optional text) · 4 Abend + Getränke · 5 Häufigkeit + Tage · 6 Budget · 7 Einladen (optional). Every chip/card step is multi-select.
 - Multi answers in text columns are stored as `joinAnswers` ("A, B") and read back with `splitAnswers`: `profiles.perfect_evening`, `favorite_drink`, `favorite_artist`, `user_preferences.frequency`, `budget_range`. Custom chip entries never contain commas. Migration 0040 makes `business_audience_dimension` (drinks/artists/budget/frequency) and `ad_candidates` (drinks overlap, highest budget) count each answer — keep that splitting in any future change.
+
+## Ad reach by plan (migration 0043)
+- `canUseAdReach` (`src/lib/businessPlans.ts`) mirrors `enforce_venue_ad_limit`: 'city' every plan, 'cities' (≤ 10) only Pro, 'germany' locked for all (`AD_REACH_LOCKED`, Deutschland-Boost later). Checked on insert, reach change and going live; pausing/deleting always works, legacy 'region' untouched. UI shows "Ab Pro" / "Deutschland-Boost folgt" in the reach picker; errors via `adReachErrorMessage`.

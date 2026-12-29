@@ -1,3 +1,5 @@
+import type { AdReach } from '@/lib/feedAds';
+
 export type BusinessPlan = 'free' | 'prime' | 'pro';
 
 export interface BusinessPlanInfo {
@@ -26,7 +28,7 @@ export const BUSINESS_PLANS: Record<BusinessPlan, BusinessPlanInfo> = {
     priceEur: 99,
     priceId: 'business_prime_monthly',
     maxActiveAds: 3,
-    features: ['Alles aus Kostenlos', 'Ads Manager', 'Bis zu 3 Anzeigen gleichzeitig'],
+    features: ['Alles aus Kostenlos', 'Ads Manager', 'Bis zu 3 Anzeigen gleichzeitig', 'Reichweite: Deine Stadt'],
   },
   pro: {
     id: 'pro',
@@ -34,9 +36,28 @@ export const BUSINESS_PLANS: Record<BusinessPlan, BusinessPlanInfo> = {
     priceEur: 159,
     priceId: 'business_pro_monthly',
     maxActiveAds: 10,
-    features: ['Alles aus Prime', 'Bis zu 10 Anzeigen gleichzeitig'],
+    features: ['Alles aus Prime', 'Bis zu 10 Anzeigen gleichzeitig', 'Reichweite: Bis zu 10 Städte'],
   },
 };
+
+/**
+ * Where an ad may run, by plan. Mirrored server-side in enforce_venue_ad_limit (migration 0043):
+ * 'city' for every plan, 'cities' (up to 10) only Pro, 'germany' locked for all until the Deutschland-Boost.
+ * Legacy 'region' ads keep working.
+ */
+export function canUseAdReach(plan: BusinessPlan, reach: AdReach): boolean {
+  if (reach === 'germany') return false;
+  if (reach === 'cities') return plan === 'pro';
+  return true;
+}
+
+/** Toast text for the server's reach errors, null for anything else. */
+export function adReachErrorMessage(err: unknown): string | null {
+  const m = String((err as { message?: string })?.message ?? err ?? '');
+  if (m.includes('AD_REACH_REQUIRES_PRO')) return 'Ausgewählte Städte gibt es ab Pro. Wechsel deinen Plan oder wähl „Meine Stadt“.';
+  if (m.includes('AD_REACH_LOCKED')) return 'Deutschlandweite Anzeigen kommen bald mit dem Deutschland-Boost.';
+  return null;
+}
 
 export const PLAN_ORDER: BusinessPlan[] = ['free', 'prime', 'pro'];
 
