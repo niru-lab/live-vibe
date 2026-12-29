@@ -15,6 +15,7 @@ import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { useLocationConsent } from '@/hooks/useLocationConsent';
+import { AlwaysLocationRow } from './AlwaysLocationRow';
 
 interface PrivacySettingsProps { open: boolean; onOpenChange: (open: boolean) => void; }
 
@@ -158,8 +159,9 @@ export const PrivacySettings = ({ open, onOpenChange }: PrivacySettingsProps) =>
                     onCheckedChange={(on) => { if (on) location.enable('privacy_settings'); else location.disable('privacy_settings'); }}
                   />
                 </div>
-                <p className="text-xs text-muted-foreground">Für Live-Kreise auf der Karte und „Vor Ort“-Posts. Anonym, nur wenn die App offen ist. Aus = sofort gelöscht.</p>
+                <p className="text-xs text-muted-foreground">Für Live-Kreise auf der Karte, „Vor Ort“-Posts, Stempeln und Deals vor Ort. Anonym, nur wenn die App offen ist. Aus = sofort gelöscht.</p>
               </div>
+              <AlwaysLocationRow locationOn={location.enabled} />
               <div className="flex items-center justify-between"><Label htmlFor="online" className="flex items-center gap-2 cursor-pointer"><Users weight="thin" className="h-4 w-4 text-muted-foreground" />Online-Status zeigen</Label><Switch id="online" checked={showOnlineStatus} onCheckedChange={setShowOnlineStatus} /></div>
               <div className="flex items-center justify-between"><Label htmlFor="events" className="flex items-center gap-2 cursor-pointer"><Users weight="thin" className="h-4 w-4 text-muted-foreground" />Zeigen, zu welchen Events ich gehe</Label><Switch id="events" checked={showEventsAttended} onCheckedChange={setShowEventsAttended} /></div>
             </div>

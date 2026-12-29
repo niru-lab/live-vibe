@@ -18,7 +18,7 @@ export default function Deals() {
           </Button>
           <div>
             <h1 className="text-lg font-bold">Meine Deals</h1>
-            <p className="text-xs text-muted-foreground">Nur für dich sichtbar · auch ohne Netz verfügbar</p>
+            <p className="text-xs text-muted-foreground">Nur für dich sichtbar · Einlösen direkt vor Ort</p>
           </div>
         </header>
         <div className="space-y-6">

@@ -85,7 +85,7 @@ export const DealTicket = ({
               data-testid="deal-ticket-open-wallet"
               className="flex items-center gap-1 self-start rounded-full bg-white/95 px-3 py-1.5 text-xs font-bold text-gray-900"
             >
-              <Check weight="bold" className="h-3.5 w-3.5" /> Aktiviert · QR zeigen
+              <Check weight="bold" className="h-3.5 w-3.5" /> Aktiviert · Einlösen
             </button>
           ) : (
             <button

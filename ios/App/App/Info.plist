@@ -63,9 +63,9 @@
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<true/>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
-	<string>Feyrn nutzt deinen Standort nur, während du die App geöffnet hast – für Events und Venues in deiner Nähe. Im Hintergrund wird dein Standort nicht verwendet.</string>
+	<string>Nur wenn du „Immer“ wählst: Dein iPhone erinnert dich, wenn du an einem Spot mit deinem Deal vorbeikommst – auch wenn Feyrn geschlossen ist. Das iPhone prüft das selbst; Feyrn bekommt dabei keine Standortdaten. Ohne „Immer“ nutzt Feyrn den Standort nur bei geöffneter App.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Feyrn zeigt dir Events und Venues in deiner Nähe.</string>
+	<string>Feyrn zeigt dir Events und Venues in deiner Nähe und prüft beim Stempeln und Einlösen von Deals, ob du vor Ort bist.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Feyrn benötigt Zugriff auf deine Fotos, um Profilbilder und Posts hochzuladen.</string>
 	<key>NSMicrophoneUsageDescription</key>
@@ -73,7 +73,7 @@
 	<key>NSSpeechRecognitionUsageDescription</key>
 	<string>Feyrn wandelt deine Sprache in Suchtext um, damit du Events und Locations per Sprachsuche findest.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>Feyrn benötigt Zugriff auf deine Kamera, um Fotos für Posts und dein Profil aufzunehmen und Deal-QR-Codes von Gästen zu scannen.</string>
+	<string>Feyrn benötigt Zugriff auf deine Kamera, um Fotos für Posts und dein Profil aufzunehmen und den Theken-QR-Code einer Location für deine Stempelkarte zu scannen.</string>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>

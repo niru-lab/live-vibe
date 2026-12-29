@@ -59,6 +59,29 @@ export async function readPosition(): Promise<{ lat: number; lng: number } | nul
   }
 }
 
+export interface LocationFix { lat: number; lng: number; accuracy: number | null }
+
+/** A fresh, precise position for on-site checks (stamping, redeeming). Never prompts on native. */
+export async function readFix(): Promise<LocationFix | null> {
+  try {
+    if (Capacitor.isNativePlatform()) {
+      if ((await checkLocationPermission()) !== 'granted') return null;
+      const pos = await Geolocation.getCurrentPosition({ enableHighAccuracy: true, timeout: 12_000, maximumAge: 15_000 });
+      return { lat: pos.coords.latitude, lng: pos.coords.longitude, accuracy: pos.coords.accuracy ?? null };
+    }
+    if (!('geolocation' in navigator)) return null;
+    return await new Promise((resolve) => {
+      navigator.geolocation.getCurrentPosition(
+        (pos) => resolve({ lat: pos.coords.latitude, lng: pos.coords.longitude, accuracy: pos.coords.accuracy ?? null }),
+        () => resolve(null),
+        { enableHighAccuracy: true, timeout: 12_000, maximumAge: 15_000 },
+      );
+    });
+  } catch {
+    return null;
+  }
+}
+
 /** Where to re-enable location once the OS permission was denied (no prompt can be shown anymore). */
 export function deniedLocationHint(): string {
   if (Capacitor.getPlatform() === 'ios') return 'Öffne Einstellungen → Feyrn → Standort und wähle „Beim Verwenden der App“.';

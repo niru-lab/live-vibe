@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { QRCodeSVG } from 'qrcode.react';
-import { CheckCircle, Clock, MapPin, Ticket, X } from '@phosphor-icons/react';
+import { CheckCircle, Clock, HandTap, MapPin, Ticket, X } from '@phosphor-icons/react';
+import { Button } from '@/components/ui/button';
+import { RedeemSheet } from '@/components/redeem/HoldToRedeem';
+import { useRedeemDealByHold } from '@/hooks/useOnSite';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useDealWallet, type WalletItem } from '@/hooks/useDealWallet';
 import {
-  OFFER_CATEGORY_COLORS, OFFER_CATEGORY_EMOJI, asCategory, formatShortCode, walletCardState, type WalletCardState,
+  OFFER_CATEGORY_COLORS, OFFER_CATEGORY_EMOJI, asCategory, walletCardState, type WalletCardState,
 } from '@/lib/offers';
 import { cn } from '@/lib/utils';
 
@@ -20,7 +22,7 @@ const STATE_LABEL: Record<WalletCardState, string> = {
 };
 
 /** Card face: the top strip is what shows while stacked; the body only when opened. */
-const WalletCardFace = ({ item, open, state }: { item: WalletItem; open: boolean; state: WalletCardState }) => {
+const WalletCardFace = ({ item, open, state, onRedeem }: { item: WalletItem; open: boolean; state: WalletCardState; onRedeem?: () => void }) => {
   const [from, to] = OFFER_CATEGORY_COLORS[asCategory(item.category)];
   const dimmed = state === 'redeemed' || state === 'expired';
   return (
@@ -50,26 +52,28 @@ const WalletCardFace = ({ item, open, state }: { item: WalletItem; open: boolean
               </div>
             ) : state === 'expired' ? (
               <div className="py-10 text-sm font-semibold text-gray-500">Dieser Deal ist abgelaufen.</div>
+            ) : state === 'upcoming' ? (
+              <div className="py-8 text-sm font-semibold text-gray-600" data-testid="wallet-upcoming">
+                Einlösbar ab {time(item.starts_at)}
+              </div>
             ) : (
-              <>
-                <QRCodeSVG
-                  value={item.claim_token}
-                  size={208}
-                  level="M"
-                  marginSize={2}
-                  className="mx-auto h-auto w-full max-w-[208px]"
-                  data-testid="wallet-qr"
-                />
-                <p className="mt-3 text-[11px] uppercase tracking-wider text-gray-500">oder Code nennen</p>
-                <p className="font-mono text-2xl font-black tracking-[0.2em]" data-testid="wallet-short-code">{formatShortCode(item.short_code)}</p>
-              </>
+              <div className="py-4" data-testid="wallet-ready">
+                <HandTap weight="fill" className="mx-auto h-12 w-12 text-primary" />
+                <p className="mt-2 font-bold">Vor Ort einlösen</p>
+                <p className="mx-auto mt-1 max-w-[240px] text-xs text-gray-500">An der Bar auf „Einlösen“ tippen, gedrückt halten und dem Team den Live-Screen zeigen.</p>
+                {onRedeem && (
+                  <Button onClick={onRedeem} className="mt-4 h-11 w-full rounded-2xl font-bold text-white" style={{ background: 'var(--color-accent-gradient)' }} data-testid="wallet-redeem">
+                    Einlösen
+                  </Button>
+                )}
+              </div>
             )}
           </div>
           <div className="mt-4 space-y-1.5 text-sm text-white/90">
             <p className="flex items-center gap-2"><Ticket weight="fill" className="h-4 w-4" />{STATE_LABEL[state]}</p>
             <p className="flex items-center gap-2"><Clock className="h-4 w-4" />{time(item.starts_at)} – {time(item.ends_at)}</p>
             {item.conditions && <p className="text-xs text-white/80">{item.conditions}</p>}
-            <p className="text-xs text-white/80">{item.redemption_instruction || 'Zeig den QR-Code an der Bar – das Team scannt ihn.'}</p>
+            <p className="text-xs text-white/80">{item.redemption_instruction && !/qr|scan/i.test(item.redemption_instruction) ? item.redemption_instruction : 'Nur vor Ort und mit Internet einlösbar – das Team sieht den Live-Screen.'}</p>
           </div>
         </div>
       )}
@@ -90,6 +94,8 @@ export const DealWallet = ({ focusId, showHistory = true }: DealWalletProps) => 
   const [openId, setOpenId] = useState<string | null>(focusId ?? null);
   const { data, isLoading } = useDealWallet({ live: !!openId });
   const [, setTick] = useState(0);
+  const [redeemId, setRedeemId] = useState<string | null>(null);
+  const redeem = useRedeemDealByHold();
 
   // Re-evaluate states (upcoming → ready → expired) every 30 s.
   useEffect(() => { const t = setInterval(() => setTick((n) => n + 1), 30_000); return () => clearInterval(t); }, []);
@@ -117,6 +123,7 @@ export const DealWallet = ({ focusId, showHistory = true }: DealWalletProps) => 
   }
 
   const opened = [...active, ...history].find((x) => x.item.activation_id === openId);
+  const redeeming = (data ?? []).find((i) => i.activation_id === redeemId);
 
   return (
     <div data-testid="deal-wallet">
@@ -172,13 +179,26 @@ export const DealWallet = ({ focusId, showHistory = true }: DealWalletProps) => 
               </button>
             </div>
             <motion.div layoutId={`wallet-${opened.item.activation_id}`} className="mx-auto w-full max-w-md">
-              <WalletCardFace item={opened.item} open state={opened.state} />
+              <WalletCardFace item={opened.item} open state={opened.state} onRedeem={() => setRedeemId(opened.item.activation_id)} />
             </motion.div>
             <button type="button" onClick={() => navigate(`/venues/${opened.item.venue_id}`)}
               className="mx-auto mt-4 text-xs font-semibold text-muted-foreground">Zum Spot</button>
           </motion.div>
         )}
       </AnimatePresence>
+
+      {redeeming && (
+        <RedeemSheet
+          open
+          onClose={() => { setRedeemId(null); setOpenId(null); }}
+          title={[redeeming.display_text, redeeming.title].filter(Boolean).join(' · ')}
+          subtitle={redeeming.venue_name}
+          details={redeeming.conditions}
+          colors={OFFER_CATEGORY_COLORS[asCategory(redeeming.category)]}
+          run={() => redeem.mutateAsync(redeeming.activation_id)}
+          testId="deal-redeem"
+        />
+      )}
     </div>
   );
 };

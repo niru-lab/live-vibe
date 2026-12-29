@@ -7,7 +7,9 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     var window: UIWindow?
 
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
-        // Override point for customization after application launch.
+        // Region monitoring ("Dein Deal ist hier einlösbar") must be ready even when iOS relaunches the app
+        // in the background for a region event — that happens without a scene / web view.
+        FeyrnGeofenceManager.shared.start()
         return true
     }
 

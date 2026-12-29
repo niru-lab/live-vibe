@@ -94,6 +94,8 @@ export function useLocationConsent() {
     enabled: !!status.data?.enabled,
     decided: !!status.data?.decided,
     saving: save.isPending,
+    /** Loads the server state now (for actions that may run before the status query finished). */
+    refresh: async (): Promise<boolean> => !!(await status.refetch()).data?.enabled,
     enable,
     disable,
   };

@@ -6,6 +6,7 @@ import { useLocationConsent } from '@/hooks/useLocationConsent';
 import { useAppOpenTracker } from '@/hooks/useAppOpenTracker';
 import { useEventPresence } from '@/hooks/useEventPresence';
 import { useNearbyDeals } from '@/hooks/useNearbyDeals';
+import { useGeofenceSync } from '@/hooks/useGeofenceSync';
 import {
   loadReminderState, markReminderDismissed, markReminderShown, reminderAllowed, saveReminderState,
 } from '@/lib/locationReminder';
@@ -19,6 +20,8 @@ const QUIET_PREFIXES = [
   '/unsubscribe',
   // Feyrn for Business is the venue's back office (often on a desktop) – no guest location prompt there.
   '/business',
+  // Counter-QR page asks for location itself (on-site check).
+  '/s/',
 ];
 
 /**
@@ -62,6 +65,7 @@ export const LocationGate = () => {
   // Automated deals of followed venues within 500 m reuse the same foreground position.
   const checkNearbyDeals = useNearbyDeals();
   useEventPresence(ready && consent.enabled, checkNearbyDeals);
+  useGeofenceSync(ready ? consent.enabled : undefined);
 
   const acceptStart = async () => { await consent.enable('start_sheet'); };
   const declineStart = async () => { await consent.disable('start_sheet'); };

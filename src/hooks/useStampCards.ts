@@ -231,5 +231,22 @@ export const activateErrorMessage = (e: unknown): string => {
   if (m.includes('card_age_restricted')) return 'Diese Stempelkarte gibt es erst ab 18.';
   if (m.includes('card_own_venue')) return 'Bei deiner eigenen Location kannst du nicht sammeln.';
   if (m.includes('card_unavailable')) return 'Diese Stempelkarte ist gerade nicht verfügbar.';
+  if (m.includes('card_expired')) return 'Diese Stempelkarte ist abgelaufen.';
+  if (m.includes('card_full')) return 'Alle Stempelkarten sind schon vergeben.';
   return 'Konnte die Stempelkarte nicht aktivieren. Bitte nochmal versuchen.';
+};
+
+/** Guest: mute / unmute the venue's messages for one card (migration 0038). */
+export const useSetStampCardMuted = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (v: { memberId: string; muted: boolean }) => {
+      const { error } = await stampClient.rpc('set_stamp_card_muted', { _member_id: v.memberId, _muted: v.muted });
+      if (error) throw error;
+    },
+    onSuccess: (_d, v) => {
+      qc.setQueriesData<MyStampCard[]>({ queryKey: ['my-stamp-cards'] }, (old) =>
+        old?.map((c) => (c.member_id === v.memberId ? { ...c, muted: v.muted } : c)));
+    },
+  });
 };

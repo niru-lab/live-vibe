@@ -363,7 +363,7 @@ export const OfferFormDialog = ({ venueId, offer, open, onOpenChange }: OfferFor
               <div>
                 <Label htmlFor="deal-redeem">Hinweis zum Einlösen (optional)</Label>
                 <Input id="deal-redeem" value={draft.redemption_instruction} maxLength={120}
-                  placeholder="z. B. QR-Code an der Bar zeigen" onChange={(e) => set('redemption_instruction', e.target.value)} />
+                  placeholder="z. B. Beim Bestellen an der Bar einlösen" onChange={(e) => set('redemption_instruction', e.target.value)} />
               </div>
             </>
           )}

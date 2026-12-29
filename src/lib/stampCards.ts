@@ -196,9 +196,52 @@ export const clampStamps = (n: number) => Math.min(STAMP_MAX, Math.max(STAMP_MIN
 export const stampsLeft = (stamps: number, required: number) => Math.max(0, required - stamps);
 
 export const stampCardHint = (c: Pick<MyStampCard, 'stamps' | 'stamps_required' | 'reward' | 'reward_id' | 'stamped_tonight' | 'card_status'>) => {
-  if (c.reward_id) return 'Belohnung bereit – tippe auf die Karte und zeig den Code an der Bar.';
+  if (c.reward_id) return 'Belohnung bereit – an der Bar „Gedrückt halten“ und dem Team zeigen.';
   if (c.card_status === 'paused') return 'Die Location hat die Karte gerade pausiert.';
   if (c.stamped_tonight) return 'Heute schon gestempelt – beim nächsten Besuch geht’s weiter.';
   const left = stampsLeft(c.stamps, c.stamps_required);
   return `Noch ${left} Stempel bis: ${c.reward}`;
 };
+
+// ── v2 guest side (counter QR + press-and-hold) ──────────────────────────────────────
+/** What the guest sees after scanning the counter QR or holding to redeem a reward. */
+export const GUEST_STAMP_MESSAGES: Record<StampScanResultCode, { title: string; hint: string; ok: boolean }> = {
+  stamped: { title: '+1 Stempel ✅', hint: 'Bis zum nächsten Besuch!', ok: true },
+  reward_earned: { title: 'Karte voll 🎉', hint: 'Deine Belohnung wartet – beim nächsten Besuch an der Bar gedrückt halten.', ok: true },
+  reward_redeemed: { title: 'Belohnung eingelöst 🥂', hint: 'Zeig dem Team diesen Bildschirm.', ok: true },
+  already_stamped: { title: 'Heute schon gestempelt', hint: 'Pro Tag gibt es einen Stempel – ab 6 Uhr morgens wieder.', ok: false },
+  reward_already_redeemed: { title: 'Schon eingelöst', hint: 'Diese Belohnung hast du bereits bekommen.', ok: false },
+  card_paused: { title: 'Karte pausiert', hint: 'Die Location hat die Stempelkarte gerade pausiert.', ok: false },
+  own_card: { title: 'Eigene Location', hint: 'Als Team-Mitglied kannst du hier nicht sammeln.', ok: false },
+  wrong_venue: { title: 'Falscher Spot', hint: 'Dieser QR-Code gehört zu einer anderen Location.', ok: false },
+  not_found: { title: 'QR-Code unbekannt', hint: 'Dieser Theken-QR gilt nicht mehr. Frag das Team nach dem aktuellen.', ok: false },
+  no_card: { title: 'Noch keine Karte', hint: 'Hol dir zuerst die Stempelkarte im Profil der Location – dann nochmal scannen.', ok: false },
+  card_expired: { title: 'Karte abgelaufen', hint: 'Diese Stempelkarte gilt nicht mehr.', ok: false },
+  too_far: { title: 'Nicht vor Ort', hint: 'Stempeln und Einlösen geht nur direkt bei der Location.', ok: false },
+  location_off: { title: 'Standort nötig', hint: 'Schalte deinen Standort ein – nur so wissen wir, dass du vor Ort bist.', ok: false },
+  venue_location_missing: { title: 'Adresse fehlt', hint: 'Die Location hat noch keine Adresse hinterlegt. Sag dem Team Bescheid.', ok: false },
+  reward_expired: { title: 'Belohnung abgelaufen', hint: 'Die Einlösefrist ist leider vorbei.', ok: false },
+};
+
+export const guestStampMessage = (result: string | null | undefined) =>
+  GUEST_STAMP_MESSAGES[(result as StampScanResultCode) in GUEST_STAMP_MESSAGES ? (result as StampScanResultCode) : 'not_found'];
+
+const dateDe = (iso: string) => new Date(iso).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Europe/Berlin' });
+
+/** Validity line under a guest's card ('' = nothing to say). */
+export const stampCardValidity = (c: Pick<MyStampCard, 'ends_at' | 'card_ended' | 'reward_id' | 'reward_valid_until'>): string => {
+  if (c.card_ended) {
+    return c.reward_id && c.reward_valid_until ? `Karte beendet · Belohnung noch bis ${dateDe(c.reward_valid_until)} einlösbar` : 'Karte beendet';
+  }
+  return c.ends_at ? `Gültig bis ${dateDe(c.ends_at)}` : '';
+};
+
+/** Counter-QR deep link (https://www.feyrn.de/s/<token> or de.feyrn.app://s/<token>) → token, else null. */
+export const counterTokenFromUrl = (url: string | null | undefined): string | null => {
+  if (!url) return null;
+  const m = url.trim().match(/^(?:https?:\/\/(?:www\.)?feyrn\.de|de\.feyrn\.app:\/)\/s\/(t[0-9a-f]{32})(?:[/?#].*)?$/i);
+  return m ? m[1].toLowerCase() : null;
+};
+
+/** Custom-scheme link that opens the counter QR in the installed app. */
+export const counterAppLink = (token: string) => `de.feyrn.app://s/${token}`;

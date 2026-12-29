@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { counterTokenFromUrl } from '@/lib/stampCards';
 import { useNavigate } from 'react-router-dom';
 import { Capacitor } from '@capacitor/core';
 import { supabase } from '@/integrations/supabase/client';
@@ -45,7 +46,10 @@ export const NativeAuthBridge = () => {
       const [{ App }, { Browser }] = await Promise.all([import('@capacitor/app'), import('@capacitor/browser')]);
       if (cancelled) return;
       handles.push(await App.addListener('appUrlOpen', ({ url }) => {
-        if (isNativeAuthCallback(url)) void finish();
+        if (isNativeAuthCallback(url)) { void finish(); return; }
+        // Counter QR of a stamp card (feyrn.de/s/… or de.feyrn.app://s/…) → stamp page.
+        const counter = counterTokenFromUrl(url);
+        if (counter) navigate(`/s/${counter}`);
       }));
       // User closed the Safari sheet without finishing: give the callback a moment, then reset buttons.
       handles.push(await Browser.addListener('browserFinished', () => {
@@ -56,6 +60,10 @@ export const NativeAuthBridge = () => {
       // Cold start through the callback URL.
       const launch = await App.getLaunchUrl();
       if (isNativeAuthCallback(launch?.url)) void finish();
+      else {
+        const counter = counterTokenFromUrl(launch?.url);
+        if (counter) navigate(`/s/${counter}`);
+      }
     })();
 
     return () => {

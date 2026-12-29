@@ -35,6 +35,7 @@ import AdminReports from "./pages/AdminReports";
 import { PushPrimer } from "@/components/push/PushPrimer";
 import { LocationGate } from "@/components/location/LocationGate";
 import { PushBridge } from "@/components/push/PushBridge";
+import { OnSiteLocationDialogs } from "@/components/location/OnSiteLocationDialogs";
 import { NativeAuthBridge } from "@/components/auth/NativeAuthBridge";
 import NativeAuth from "./pages/NativeAuth";
 import AppTour from "@/components/onboarding/AppTour";
@@ -53,6 +54,7 @@ import NotFound from "./pages/NotFound";
 import Impressum from "./pages/legal/Impressum";
 import Support from "./pages/legal/Support";
 import Beta from "./pages/Beta";
+import CounterStampPage from "./pages/CounterStampPage";
 import Landing from "./pages/site/Landing";
 import Company from "./pages/site/Company";
 import { BlogIndex, BlogPostPage } from "./pages/site/Blog";
@@ -116,6 +118,7 @@ const App = () => (
                 <PushBridge />
                 <NativeAuthBridge />
                 <LocationGate />
+                <OnSiteLocationDialogs />
                 <AppTour />
                 <Suspense fallback={null}>
                 <WebGate>
@@ -135,6 +138,7 @@ const App = () => (
                   <Route path="/impressum" element={<Impressum />} />
                   <Route path="/support" element={<Support />} />
                   <Route path="/beta" element={<Beta />} />
+                  <Route path="/s/:token" element={<CounterStampPage />} />
                   <Route path="/unsubscribe" element={<Unsubscribe />} />
                   <Route path="/datenschutz" element={<Datenschutz />} />
                   <Route path="/agb" element={<AGB />} />

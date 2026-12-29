@@ -1,37 +1,70 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
-import { useMyStampCards } from '@/hooks/useStampCards';
-import { stampCardHint, type MyStampCard } from '@/lib/stampCards';
-import { StampCardFlip } from './StampCard';
+import { Bell, BellSlash, Gift, QrCode } from '@phosphor-icons/react';
+import { Button } from '@/components/ui/button';
+import { RedeemSheet } from '@/components/redeem/HoldToRedeem';
+import { useMyStampCards, useSetStampCardMuted } from '@/hooks/useStampCards';
+import { useRedeemRewardByHold } from '@/hooks/useOnSite';
+import { OFFER_CATEGORY_COLORS, asCategory } from '@/lib/offers';
+import { stampCardHint, stampCardValidity, type MyStampCard } from '@/lib/stampCards';
+import { StampCardFace } from './StampCard';
+import { CounterScanSheet } from './CounterStamp';
 
-const MyCard = ({ card, flipped, onFlip }: { card: MyStampCard; flipped: boolean; onFlip: () => void }) => {
+const MyCard = ({ card, onScan, onRedeem }: { card: MyStampCard; onScan: () => void; onRedeem: () => void }) => {
   const navigate = useNavigate();
-  const [backMode, setBackMode] = useState<'stamp' | 'reward'>(card.reward_id ? 'reward' : 'stamp');
-  // A new reward shows its code first; without a reward the back shows the stamp code.
-  useEffect(() => { setBackMode(card.reward_id ? 'reward' : 'stamp'); }, [card.reward_id]);
+  const mute = useSetStampCardMuted();
+  const validity = stampCardValidity(card);
+  const live = card.card_status === 'active' && !card.card_ended;
+
+  const toggleMute = () => {
+    const next = !card.muted;
+    mute.mutate({ memberId: card.member_id, muted: next }, {
+      onSuccess: () => toast.success(next ? `Mitteilungen von ${card.venue_name} stumm` : `Mitteilungen von ${card.venue_name} wieder an`),
+      onError: () => toast.error('Konnte nicht gespeichert werden.'),
+    });
+  };
+
   return (
-    <div className="space-y-1.5" data-testid="my-stamp-card">
-      <StampCardFlip
-        flipped={flipped}
-        onFlip={onFlip}
-        venueName={card.venue_name}
-        venueImageUrl={card.venue_image_url}
-        reward={card.reward}
-        stampsRequired={card.stamps_required}
-        stamps={card.stamps}
-        category={card.category}
-        rewardReady={!!card.reward_id}
-        dimmed={card.card_status !== 'active' && !card.reward_id}
-        footer={stampCardHint(card)}
-        qrToken={card.qr_token}
-        shortCode={card.short_code}
-        rewardQrToken={card.reward_qr_token}
-        rewardShortCode={card.reward_short_code}
-        rewardText={card.reward_text}
-        backMode={backMode}
-        onBackModeChange={setBackMode}
-      />
+    <div className="space-y-2" data-testid="my-stamp-card">
+      <div className="relative">
+        <StampCardFace
+          venueName={card.venue_name}
+          venueImageUrl={card.venue_image_url}
+          reward={card.reward}
+          stampsRequired={card.stamps_required}
+          stamps={card.stamps}
+          category={card.category}
+          rewardReady={!!card.reward_id}
+          dimmed={!live && !card.reward_id}
+          footer={stampCardHint(card)}
+        />
+        {card.muted !== undefined && (
+          <button
+            type="button"
+            onClick={toggleMute}
+            disabled={mute.isPending}
+            aria-label={card.muted ? 'Mitteilungen einschalten' : 'Mitteilungen stummschalten'}
+            aria-pressed={!!card.muted}
+            className="absolute right-3 top-3 rounded-full bg-black/25 p-2 text-white"
+            data-testid="stamp-card-mute"
+          >
+            {card.muted ? <BellSlash weight="bold" className="h-4 w-4" /> : <Bell weight="bold" className="h-4 w-4" />}
+          </button>
+        )}
+      </div>
+      {validity && <p className="text-center text-[11px] text-muted-foreground" data-testid="stamp-card-validity">{validity}</p>}
+      {card.reward_id ? (
+        <Button className="h-11 w-full gap-2 rounded-2xl font-semibold text-white" style={{ background: 'var(--color-accent-gradient)' }}
+          onClick={onRedeem} data-testid="stamp-card-redeem">
+          <Gift weight="fill" className="h-4 w-4" />Belohnung einlösen
+        </Button>
+      ) : live ? (
+        <Button variant="outline" className="h-11 w-full gap-2 rounded-2xl font-semibold" onClick={onScan}
+          disabled={card.stamped_tonight} data-testid="stamp-card-scan">
+          <QrCode weight="bold" className="h-4 w-4" />{card.stamped_tonight ? 'Heute schon gestempelt ✓' : 'Theken-QR scannen'}
+        </Button>
+      ) : null}
       <button type="button" onClick={() => navigate(`/venues/${card.venue_id}`)} className="w-full text-center text-[11px] text-muted-foreground underline-offset-2 hover:underline">
         Zu {card.venue_name}
       </button>
@@ -40,41 +73,40 @@ const MyCard = ({ card, flipped, onFlip }: { card: MyStampCard; flipped: boolean
 };
 
 /**
- * Stempelkarten in the guest's profile. Tap a card → it turns around and shows the QR code.
- * While a card is turned, it refreshes every few seconds: a new stamp shows up right after the scan.
+ * Stempelkarten in the guest's profile. Stamps come from the venue's counter QR (scan after buying, 1 per day,
+ * on site only); a full card's reward is redeemed by press-and-hold in front of the staff.
  */
 export const MyStampCards = ({ hideWhenEmpty = true }: { hideWhenEmpty?: boolean }) => {
-  const [flippedId, setFlippedId] = useState<string | null>(null);
-  const { data: cards } = useMyStampCards({ live: !!flippedId });
-  const seen = useRef<Record<string, string>>({});
-
-  // Celebrate a new stamp / reward that arrived while the card was shown at the bar, then turn it back.
-  useEffect(() => {
-    if (!cards) return;
-    for (const c of cards) {
-      const sig = `${c.stamps}|${c.reward_id ?? ''}|${c.rewards_redeemed}`;
-      const prev = seen.current[c.member_id];
-      seen.current[c.member_id] = sig;
-      if (!prev || prev === sig) continue;
-      const [prevStamps, prevReward, prevRedeemed] = prev.split('|');
-      if (c.rewards_redeemed > Number(prevRedeemed)) toast.success(`Belohnung eingelöst: ${c.reward_text ?? c.reward} 🥂`);
-      else if (c.reward_id && c.reward_id !== prevReward) toast.success(`Karte voll! ${c.reward} wartet auf dich 🎉`);
-      else if (c.stamps !== Number(prevStamps)) toast.success(`+1 Stempel bei ${c.venue_name} (${c.stamps}/${c.stamps_required})`);
-      if (flippedId === c.member_id) setFlippedId(null);
-    }
-  }, [cards, flippedId]);
+  const navigate = useNavigate();
+  const { data: cards } = useMyStampCards();
+  const redeem = useRedeemRewardByHold();
+  const [scanOpen, setScanOpen] = useState(false);
+  const [redeemFor, setRedeemFor] = useState<MyStampCard | null>(null);
 
   if (!cards || cards.length === 0) {
     if (hideWhenEmpty) return null;
-    return <p className="py-6 text-center text-sm text-muted-foreground">Noch keine Stempelkarte. Aktiviere eine im Profil deiner Lieblings-Location.</p>;
+    return <p className="py-6 text-center text-sm text-muted-foreground">Noch keine Stempelkarte. Hol dir eine im Profil deiner Lieblings-Location.</p>;
   }
 
   return (
     <section className="space-y-3" aria-label="Stempelkarten" data-testid="my-stamp-cards">
       <h2 className="text-sm font-semibold text-foreground">Stempelkarten</h2>
       {cards.map((c) => (
-        <MyCard key={c.member_id} card={c} flipped={flippedId === c.member_id} onFlip={() => setFlippedId((id) => (id === c.member_id ? null : c.member_id))} />
+        <MyCard key={c.member_id} card={c} onScan={() => setScanOpen(true)} onRedeem={() => setRedeemFor(c)} />
       ))}
+      <CounterScanSheet open={scanOpen} onClose={() => setScanOpen(false)} onOpenVenue={(id) => { setScanOpen(false); navigate(`/venues/${id}`); }} />
+      {redeemFor?.reward_id && (
+        <RedeemSheet
+          open
+          onClose={() => setRedeemFor(null)}
+          title={redeemFor.reward_text ?? redeemFor.reward}
+          subtitle={redeemFor.venue_name}
+          details="Belohnung deiner Stempelkarte"
+          colors={OFFER_CATEGORY_COLORS[asCategory(redeemFor.category)]}
+          run={() => redeem.mutateAsync(redeemFor.reward_id!)}
+          testId="reward-redeem"
+        />
+      )}
     </section>
   );
 };

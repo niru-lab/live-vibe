@@ -1,7 +1,7 @@
 import { motion, AnimatePresence } from 'framer-motion';
 import { MapPin } from '@phosphor-icons/react';
 
-export type LocationPromptVariant = 'start' | 'reminder' | 'post';
+export type LocationPromptVariant = 'start' | 'reminder' | 'post' | 'deal' | 'always';
 
 const COPY: Record<LocationPromptVariant, { title: string; body: string; accept: string; decline: string }> = {
   start: {
@@ -22,6 +22,18 @@ const COPY: Record<LocationPromptVariant, { title: string; body: string; accept:
     accept: 'Standort aktivieren',
     decline: 'Ohne Standort posten',
   },
+  deal: {
+    title: 'Deals gibt’s nur vor Ort 📍',
+    body: 'Beim Einlösen und Stempeln prüfen wir kurz, ob du wirklich da bist. Wir speichern dabei keine Koordinaten. Der Schalter gilt auch für die anonyme Live-Karte und ist jederzeit im Profil abschaltbar.',
+    accept: 'Standort aktivieren',
+    decline: 'Abbrechen',
+  },
+  always: {
+    title: 'Erinnerung, wenn du vorbeikommst? 🔔',
+    body: 'Mit „Immer erlauben“ meldet sich dein iPhone, wenn du an einem Spot mit deinem Deal vorbeiläufst – auch wenn Feyrn zu ist. Das iPhone prüft das selbst, Feyrn bekommt dabei keine Standortdaten. Freiwillig: Deals funktionieren auch ohne.',
+    accept: 'Weiter zu „Immer erlauben“',
+    decline: 'Nein danke',
+  },
 };
 
 interface LocationPromptSheetProps {
@@ -39,7 +51,7 @@ export const LocationPromptSheet = ({ open, variant, busy, onAccept, onDecline }
     <AnimatePresence>
       {open && (
         <motion.div
-          className="fixed inset-0 z-[100] flex items-end justify-center bg-background/70 p-4 backdrop-blur-sm"
+          className={`fixed inset-0 ${variant === 'deal' || variant === 'always' ? 'z-[130]' : 'z-[100]'} flex items-end justify-center bg-background/70 p-4 backdrop-blur-sm`}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}

@@ -6,13 +6,15 @@ interface QrScannerProps {
   /** Called for every decoded QR value; the caller debounces repeats. */
   onDecode: (value: string) => void;
   paused?: boolean;
+  /** Replaces "Gib den Code unten ein" where there is no manual code field. */
+  fallbackHint?: string;
 }
 
 /**
  * Camera QR scanner using getUserMedia + jsQR — works in browsers and in the Capacitor WebView
  * (iOS 14.3+ / Android), so no native plugin is needed. Requires the camera usage text in Info.plist.
  */
-export const QrScanner = ({ onDecode, paused }: QrScannerProps) => {
+export const QrScanner = ({ onDecode, paused, fallbackHint = 'Gib den Code unten ein.' }: QrScannerProps) => {
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const decodeRef = useRef(onDecode);
@@ -67,8 +69,8 @@ export const QrScanner = ({ onDecode, paused }: QrScannerProps) => {
       } catch (e) {
         const name = e instanceof DOMException ? e.name : '';
         setError(name === 'NotAllowedError'
-          ? 'Kamera-Zugriff wurde abgelehnt. Erlaube ihn in den Einstellungen oder gib den Code unten ein.'
-          : 'Kamera nicht verfügbar. Gib den Code unten ein.');
+          ? `Kamera-Zugriff wurde abgelehnt. Erlaube ihn in den Einstellungen. ${fallbackHint}`
+          : `Kamera nicht verfügbar. ${fallbackHint}`);
       }
     })();
 
@@ -77,7 +79,7 @@ export const QrScanner = ({ onDecode, paused }: QrScannerProps) => {
       cancelAnimationFrame(raf);
       stream?.getTracks().forEach((tr) => tr.stop());
     };
-  }, []);
+  }, [fallbackHint]);
 
   if (error) {
     return (

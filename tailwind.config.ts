@@ -131,6 +131,14 @@ export default {
           "0%": { backgroundPosition: "-200% 0" },
           "100%": { backgroundPosition: "200% 0" },
         },
+        "live-sweep": {
+          "0%": { transform: "translateX(-120%) rotate(12deg)" },
+          "100%": { transform: "translateX(220%) rotate(12deg)" },
+        },
+        "live-ring": {
+          "0%": { transform: "scale(0.9)", opacity: "0.7" },
+          "100%": { transform: "scale(1.6)", opacity: "0" },
+        },
       },
       animation: {
         "accordion-down": "accordion-down 0.2s ease-out",
@@ -140,6 +148,8 @@ export default {
         "fade-in": "fade-in 0.2s ease-out",
         "scale-in": "scale-in 0.2s ease-out",
         shimmer: "shimmer 2s linear infinite",
+        "live-sweep": "live-sweep 2.4s linear infinite",
+        "live-ring": "live-ring 1.6s ease-out infinite",
       },
       backgroundImage: {
         "gradient-primary": "var(--gradient-primary)",

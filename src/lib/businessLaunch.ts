@@ -36,6 +36,8 @@ export function isBusinessOpen(hostname: string = window.location.hostname): boo
 const ALWAYS_OPEN_PATHS = [
   '/beta', '/impressum', '/datenschutz', '/agb', '/community', '/support',
   '/konto-loeschen', '/unsubscribe', '/reset-password', '/native-auth', '/business',
+  // Theken-QR of a stamp card: the page itself sends browsers to the app.
+  '/s',
 ];
 
 export function isAlwaysOpenPath(pathname: string): boolean {

@@ -19,8 +19,8 @@ type NearbyDatabase = Omit<Database, 'public'> & {
 const nearbyClient = supabase as unknown as SupabaseClient<NearbyDatabase>;
 
 /** Banner text for a deal announced nearby. */
-export const nearbyDealText = (d: Pick<NearbyDeal, 'venue_name' | 'title' | 'display_text' | 'distance_m'>) => ({
-  title: `📍 Deal in deiner Nähe: ${d.venue_name}`,
+export const nearbyDealText = (d: Pick<NearbyDeal, 'venue_name' | 'title' | 'display_text' | 'distance_m'>, claimed = false) => ({
+  title: claimed ? `📍 Dein Deal ist hier einlösbar: ${d.venue_name}` : `📍 Deal in deiner Nähe: ${d.venue_name}`,
   description: `${d.display_text ? `${d.display_text} · ` : ''}${d.title} · ${d.distance_m < 100 ? 'direkt hier' : `${Math.round(d.distance_m / 50) * 50} m entfernt`}`,
 });
 
@@ -36,11 +36,16 @@ export const useNearbyDeals = () => {
     const { data, error } = await nearbyClient.rpc('check_nearby_deals', { _lat: pos.lat, _lng: pos.lng });
     if (error || !data || data.length === 0) return;
     const deal = data[0];
-    const { title, description } = nearbyDealText(deal);
+    // A deal the guest already holds (wallet cache): open the wallet instead of the venue.
+    const claimed = qc.getQueriesData<{ offer_id: string; status: string }[]>({ queryKey: ['deal-wallet'] })
+      .some(([, items]) => !!items?.some((w) => w.offer_id === deal.offer_id && w.status === 'active'));
+    const { title, description } = nearbyDealText(deal, claimed);
     toast(title, {
       description,
       duration: 10_000,
-      action: { label: 'Ansehen', onClick: () => navigate(`/venues/${deal.venue_id}`) },
+      action: claimed
+        ? { label: 'Einlösen', onClick: () => navigate('/deals') }
+        : { label: 'Ansehen', onClick: () => navigate(`/venues/${deal.venue_id}`) },
     });
     qc.invalidateQueries({ queryKey: ['notifications'] });
   }, [navigate, qc]);

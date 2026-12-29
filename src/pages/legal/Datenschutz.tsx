@@ -195,6 +195,25 @@ export default function Datenschutz() {
           gar nicht mehr. Dafür merkt sich nur dein Gerät, wann die App zuletzt geöffnet wurde; diese Angabe wird
           nicht an uns übertragen.
         </p>
+        <p>
+          <strong>Stempelkarten und Deals vor Ort.</strong> Stempeln (Theken-QR scannen) und das Einlösen von Deals und
+          Belohnungen („Gedrückt halten“) funktionieren nur direkt bei der Location. Dafür liest Feyrn in diesem Moment
+          einmal deinen Standort und prüft auf dem Server, ob du höchstens etwa 150 m von der Location entfernt bist.
+          Deine Koordinaten werden dabei nicht gespeichert; gespeichert werden nur das Ergebnis (z. B. „gestempelt“,
+          „eingelöst“ oder „nicht vor Ort“) und der Zeitpunkt – die Location sieht davon nur Gesamtzahlen. Um einen Deal
+          zu holen, muss die Standortnutzung eingeschaltet sein. Rechtsgrundlage ist deine Einwilligung (Art. 6 Abs. 1
+          lit. a DSGVO) bzw. die Erfüllung der von dir gewählten Funktion (Art. 6 Abs. 1 lit. b DSGVO).
+        </p>
+        <p>
+          <strong>Erinnerung im Vorbeigehen (freiwillig, nur iPhone).</strong> Erlaubst du in den iPhone-Einstellungen
+          den Standortzugriff „Immer“, übergibt Feyrn deinem iPhone die Orte von bis zu 20 Locations, bei denen du einen
+          Deal geholt hast oder deren Deals dich interessieren können (Locations, denen du folgst oder deren
+          Stempelkarte du hast). Dein iPhone prüft selbst, ob du einen dieser Orte betrittst, und zeigt dann eine
+          Mitteilung – höchstens einmal pro Location und dreimal pro Nacht. Dabei wird dein Standort weder an uns noch
+          an die Location übertragen. Du kannst das jederzeit beenden, indem du in den iPhone-Einstellungen unter
+          Feyrn → Standort „Beim Verwenden der App“ wählst oder die Standortnutzung in Feyrn ausschaltest; die Orte
+          werden dann vom Gerät entfernt. Deals und Stempelkarten funktionieren auch ohne „Immer“.
+        </p>
       </section>
 
       <section className="space-y-2">
@@ -219,7 +238,7 @@ export default function Datenschutz() {
         </p>
       </section>
 
-      <p className="pt-6 text-xs text-muted-foreground">Stand: 16. August 2026</p>
+      <p className="pt-6 text-xs text-muted-foreground">Stand: 29. Dezember 2026</p>
     </LegalPage>
   );
 }

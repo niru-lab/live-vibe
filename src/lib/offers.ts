@@ -214,3 +214,22 @@ export const claimErrorMessage = (message: string): string => {
   if (message.includes('deal_own_venue')) return 'Deals deines eigenen Spots kannst du nicht aktivieren.';
   return 'Konnte nicht aktiviert werden. Bitte versuch es nochmal.';
 };
+
+// ── v2 (migration 0038): the guest redeems by press-and-hold, no staff scan ──────────
+export type DealHoldResult =
+  | 'ok' | 'already_redeemed' | 'cancelled' | 'not_started' | 'expired'
+  | 'too_far' | 'location_off' | 'venue_location_missing';
+
+export const DEAL_HOLD_MESSAGES: Record<DealHoldResult, { title: string; hint: string; ok: boolean }> = {
+  ok: { title: 'Deal eingelöst ✅', hint: 'Zeig dem Team diesen Bildschirm.', ok: true },
+  already_redeemed: { title: 'Schon eingelöst', hint: 'Diesen Deal hast du bereits eingelöst.', ok: false },
+  cancelled: { title: 'Deal nicht mehr gültig', hint: 'Dieser Deal wurde zurückgezogen.', ok: false },
+  not_started: { title: 'Noch nicht gestartet', hint: 'Du kannst den Deal einlösen, sobald er läuft.', ok: false },
+  expired: { title: 'Deal abgelaufen', hint: 'Dieser Deal gilt nicht mehr.', ok: false },
+  too_far: { title: 'Nicht vor Ort', hint: 'Einlösen geht nur direkt bei der Location.', ok: false },
+  location_off: { title: 'Standort nötig', hint: 'Schalte deinen Standort ein – nur so wissen wir, dass du vor Ort bist.', ok: false },
+  venue_location_missing: { title: 'Adresse fehlt', hint: 'Die Location hat noch keine Adresse hinterlegt. Sag dem Team Bescheid.', ok: false },
+};
+
+export const dealHoldMessage = (result: string | null | undefined) =>
+  DEAL_HOLD_MESSAGES[(result as DealHoldResult) in DEAL_HOLD_MESSAGES ? (result as DealHoldResult) : 'expired'];
