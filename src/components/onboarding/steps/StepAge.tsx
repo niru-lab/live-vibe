@@ -41,7 +41,4 @@ export default function StepAge({ birthdate, onChange }: Props) {
   );
 }
 
-export function isAgeValid(birthdate: string) {
-  const n = parseInt(birthdate, 10);
-  return !isNaN(n) && n >= 1 && n <= 99;
-}
+export { isAgeValid } from '@/lib/onboardingSteps';

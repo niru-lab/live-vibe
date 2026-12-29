@@ -1,30 +1,29 @@
-import StaggeredChips from '../StaggeredChips';
-
-const ARTISTS = [
-  'Bicep','Fred again..','FKA twigs','Peggy Gou','Charli XCX','Travis Scott',
-  'Bad Bunny','Rosalía','Burna Boy','SZA','Drake','The Weeknd','Tame Impala',
-  'Boys Noize','Skrillex','Daft Punk','Disclosure','Four Tet','Floating Points',
-  'Aphex Twin','Nina Kraviz','Amelie Lens','Solomun','Black Coffee','Honey Dijon',
-  'DJ Snake','Calvin Harris','Tiësto','David Guetta','Marshmello','Diplo',
-  'Ayra Starr','Tyla','Asake','Wizkid','Davido','PartyNextDoor','21 Savage',
-  'Central Cee','Stormzy','Dave','Aitch','RAYE','PinkPantheress','Doja Cat',
-  'Olivia Rodrigo','Billie Eilish','Dua Lipa','Lana Del Rey','Mitski',
-  'Phoebe Bridgers','Arctic Monkeys','The 1975','Fontaines D.C.','Idles',
-];
-
 interface Props {
   artist: string;
   onChange: (v: string) => void;
 }
 
+/** Optional free-text field under the genres: favourite artist(s), comma-separated if several. */
 export default function StepArtist({ artist, onChange }: Props) {
   return (
-    <StaggeredChips
-      options={ARTISTS.map(a => ({ label: a }))}
-      selected={artist ? [artist] : []}
-      onToggle={(l) => onChange(artist === l ? '' : l)}
-      allowCustom
-      customPlaceholder="Eigenen Artist eintragen…"
+    <input
+      type="text"
+      value={artist}
+      onChange={(e) => onChange(e.target.value.slice(0, 120))}
+      placeholder="z. B. Peggy Gou, Fred again.. (optional)"
+      aria-label="Lieblings-Artists (optional)"
+      autoComplete="off"
+      style={{
+        width: '100%',
+        background: 'rgba(255,255,255,0.05)',
+        border: '0.5px solid rgba(255,255,255,0.1)',
+        borderRadius: 14,
+        color: '#fff',
+        padding: '14px 16px',
+        fontSize: 16,
+        outline: 'none',
+        fontFamily: 'inherit',
+      }}
     />
   );
 }

@@ -37,7 +37,8 @@ export default function StaggeredChips({
   }, [customs, options, selected]);
 
   const addCustom = () => {
-    const v = input.trim();
+    // ', ' separates multi-select answers when they are stored as text → no commas inside one entry.
+    const v = input.replace(/,/g, ' ').replace(/\s+/g, ' ').trim();
     if (!v) return;
     if (!all.some(o => o.label.toLowerCase() === v.toLowerCase())) {
       setCustoms(c => [{ label: v }, ...c]);
@@ -62,7 +63,7 @@ export default function StaggeredChips({
             }}
             aria-label={customPlaceholder}
             placeholder={customPlaceholder}
-            className="h-11 min-w-0 flex-1 rounded-lg border border-input bg-muted/40 px-3 text-sm text-foreground caret-primary outline-none backdrop-blur-sm transition-colors placeholder:text-muted-foreground focus:border-primary focus:ring-2 focus:ring-primary/20"
+            className="h-11 min-w-0 flex-1 rounded-lg border border-input bg-muted/40 px-3 text-base text-foreground caret-primary outline-none backdrop-blur-sm transition-colors placeholder:text-muted-foreground focus:border-primary focus:ring-2 focus:ring-primary/20"
           />
           <Button
             type="button"

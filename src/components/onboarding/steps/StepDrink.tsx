@@ -20,16 +20,18 @@ export const DRINKS = [
 ];
 
 interface Props {
-  value: string;
-  onChange: (v: string) => void;
+  value: string[];
+  onChange: (v: string[]) => void;
 }
 
+/** Multi-select drinks (own entries allowed). */
 export default function StepDrink({ value, onChange }: Props) {
   return (
     <StaggeredChips
       options={DRINKS}
-      selected={value ? [value] : []}
-      onToggle={(l) => onChange(value === l ? '' : l)}
+      selected={value}
+      onToggle={(l) => onChange(value.includes(l) ? value.filter((x) => x !== l) : [...value, l])}
+      multi
       allowCustom
       customPlaceholder="Eigenes Getränk hinzufügen…"
     />

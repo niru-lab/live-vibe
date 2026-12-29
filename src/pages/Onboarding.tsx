@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { resumeStep } from '@/lib/onboardingSteps';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
@@ -55,7 +56,7 @@ export default function Onboarding() {
       setProfileId(data.id);
       setProfileType(data.profile_type || 'user');
       if (data.username) setUsername(data.username);
-      setStartStep(Math.max(1, ((data as any).onboarding_step ?? 0) + 1));
+      setStartStep(resumeStep((data as any).onboarding_step));
       setReady(true);
     })();
   }, [user, authLoading, navigate]);

@@ -6,20 +6,25 @@ const OPTIONS = [
   { emoji: '🛋️', label: 'Netflix & ehrlich gesagt lieber zuhause' },
 ];
 
+export const WEEKEND_OPTIONS = OPTIONS;
+
 interface Props {
-  value: string;
-  onChange: (v: string) => void;
+  value: string[];
+  onChange: (v: string[]) => void;
 }
 
+/** Multi-select: everything that fits the guest's perfect evening. */
 export default function StepWeekend({ value, onChange }: Props) {
   return (
     <div className="flex flex-col gap-2.5">
       {OPTIONS.map(o => {
-        const sel = value === o.label;
+        const sel = value.includes(o.label);
         return (
           <button
             key={o.label}
-            onClick={() => onChange(o.label)}
+            type="button"
+            aria-pressed={sel}
+            onClick={() => onChange(sel ? value.filter((x) => x !== o.label) : [...value, o.label])}
             style={{
               display: 'flex',
               alignItems: 'center',

@@ -281,6 +281,13 @@
       "when": 1798544543272,
       "tag": "0039_confirm_stamp_deal_v2_0038",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1798544544272,
+      "tag": "0040_onboarding_multi_answers",
+      "breakpoints": true
     }
   ]
 }

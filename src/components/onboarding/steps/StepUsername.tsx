@@ -50,7 +50,6 @@ export default function StepUsername({ username, userId, onChange, onValidityCha
           value={username}
           onChange={e => onChange(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 20))}
           placeholder="deinname"
-          autoFocus
           style={{
             width: '100%',
             background: 'rgba(255,255,255,0.05)',
