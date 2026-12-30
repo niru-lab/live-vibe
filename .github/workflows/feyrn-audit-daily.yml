@@ -1,0 +1,30 @@
+# Täglicher Audit: Algorithmen-Schwellwerte, kaputte Links/Medienbrüche, Daten-Blocker (RLS/RPC).
+# 06:30 UTC (07:30 MEZ) → Issue „[Audit Daily] …“. Statische Analyse, keine KI, ändert nie Code.
+name: Feyrn Audit Daily
+
+on:
+  schedule:
+    - cron: '30 6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: feyrn-audit-daily
+  cancel-in-progress: false
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Audit erstellen und veröffentlichen
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node scripts/reports/auditDaily.mjs --publish >> "$GITHUB_STEP_SUMMARY"

@@ -1,0 +1,52 @@
+# Täglicher Kosten-Report: statische Code-Analyse, keine KI, keine externen APIs außer GitHub Issues.
+# 22:00 UTC (23:00 MEZ) → Issue „[Finance 23:00] …“ anlegen/aktualisieren
+# 07:00 UTC (08:00 MEZ) → Pro/Contra-Kommentar „Wartet auf Owner-OK“
+# Ändert nie Code. Läuft auf GitHubs Standard-Runner (kostenloses Kontingent, wenige Sekunden pro Lauf).
+name: Feyrn Finance Daily
+
+on:
+  schedule:
+    - cron: '0 22 * * *'
+    - cron: '0 7 * * *'
+  workflow_dispatch:
+    inputs:
+      slot:
+        description: 'evening (23:00-Report) oder morning (08:00-Bewertung)'
+        required: true
+        default: evening
+        type: choice
+        options: [evening, morning]
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: feyrn-finance-daily
+  cancel-in-progress: false
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # Vergleich mit dem Stand von vor 24 h
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Slot bestimmen
+        id: slot
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "slot=${{ inputs.slot }}" >> "$GITHUB_OUTPUT"
+          elif [ "${{ github.event.schedule }}" = "0 7 * * *" ]; then
+            echo "slot=morning" >> "$GITHUB_OUTPUT"
+          else
+            echo "slot=evening" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Report erstellen und veröffentlichen
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node scripts/reports/financeDaily.mjs --slot=${{ steps.slot.outputs.slot }} --publish >> "$GITHUB_STEP_SUMMARY"
