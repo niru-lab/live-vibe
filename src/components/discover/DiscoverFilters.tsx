@@ -10,9 +10,10 @@ interface DiscoverFiltersProps {
 
 export interface FilterState {
   city: string | null;
-  category: string | null;
-  music: string | null;
-  vibes: string | null;
+  /** Multi-select (empty = Alle). */
+  category: string[];
+  music: string[];
+  vibes: string[];
   time: string | null;
   price: string | null;
   radius: string | null;
@@ -32,29 +33,44 @@ export function DiscoverFilters({ onFiltersChange }: DiscoverFiltersProps) {
   const [open, setOpen] = useState(false);
   const [filters, setFilters] = useState<FilterState>({
     city: null,
-    category: null,
-    music: null,
-    vibes: null,
+    category: [],
+    music: [],
+    vibes: [],
     time: null,
     price: null,
     radius: null,
     socialCloud: null,
   });
 
-  const activeFiltersCount = Object.values(filters).filter(v => v && v !== 'Alle').length;
+  const activeFiltersCount = Object.values(filters).reduce(
+    (n, v) => n + (Array.isArray(v) ? v.length : v && v !== 'Alle' ? 1 : 0), 0);
 
   const updateFilter = (key: keyof FilterState, value: string) => {
-    const newFilters = { ...filters, [key]: value === 'Alle' ? null : value };
+    const current = filters[key];
+    let next: FilterState[keyof FilterState];
+    if (Array.isArray(current)) {
+      // Multi-select: tap toggles, "Alle" clears.
+      next = value === 'Alle' ? [] : current.includes(value) ? current.filter((x) => x !== value) : [...current, value];
+    } else {
+      next = value === 'Alle' ? null : value;
+    }
+    const newFilters = { ...filters, [key]: next } as FilterState;
     setFilters(newFilters);
     onFiltersChange?.(newFilters);
+  };
+
+  const isSelected = (key: keyof FilterState, option: string) => {
+    const v = filters[key];
+    if (Array.isArray(v)) return option === 'Alle' ? v.length === 0 : v.includes(option);
+    return v === option || (!v && option === 'Alle');
   };
 
   const clearFilters = () => {
     const cleared: FilterState = { 
       city: null,
-      category: null,
-      music: null, 
-      vibes: null, 
+      category: [],
+      music: [], 
+      vibes: [], 
       time: null, 
       price: null, 
       radius: null, 
@@ -68,23 +84,29 @@ export function DiscoverFilters({ onFiltersChange }: DiscoverFiltersProps) {
     icon: Icon, 
     label, 
     options, 
-    filterKey 
+    filterKey,
+    multi,
   }: { 
     icon: any; 
     label: string; 
     options: string[]; 
     filterKey: keyof FilterState;
+    multi?: boolean;
   }) => (
     <div className="space-y-3">
       <div className="flex items-center gap-2 text-sm font-semibold">
         <Icon weight="thin" className="h-4 w-4" />
         {label}
+        {multi && <span className="text-xs font-normal text-muted-foreground">· Mehrfachauswahl</span>}
       </div>
       <div className="flex flex-wrap gap-2">
         {options.map((option) => (
           <Badge
             key={option}
-            variant={filters[filterKey] === option || (!filters[filterKey] && option === 'Alle') ? 'default' : 'outline'}
+            variant={isSelected(filterKey, option) ? 'default' : 'outline'}
+            role={multi ? 'checkbox' : 'radio'}
+            aria-checked={isSelected(filterKey, option)}
+            data-testid={`filter-${String(filterKey)}-${option}`}
             className="cursor-pointer px-3 py-1.5 transition-all hover:scale-105 active:scale-95"
             onClick={() => updateFilter(filterKey, option)}
           >
@@ -129,9 +151,9 @@ export function DiscoverFilters({ onFiltersChange }: DiscoverFiltersProps) {
         </SheetHeader>
 
         <div className="space-y-6 overflow-y-auto pb-24 pr-2 max-h-[calc(80vh-180px)] touch-pan-y overscroll-contain">
-          <FilterSection icon={Funnel} label="Kategorie" options={categoryOptions} filterKey="category" />
-          <FilterSection icon={MusicNote} label="Musik" options={musicOptions} filterKey="music" />
-          <FilterSection icon={Users} label="Vibes" options={vibesOptions} filterKey="vibes" />
+          <FilterSection icon={Funnel} label="Kategorie" options={categoryOptions} filterKey="category" multi />
+          <FilterSection icon={MusicNote} label="Musik" options={musicOptions} filterKey="music" multi />
+          <FilterSection icon={Users} label="Vibes" options={vibesOptions} filterKey="vibes" multi />
           <FilterSection icon={Clock} label="Zeit" options={timeOptions} filterKey="time" />
           <FilterSection icon={CurrencyDollar} label="Preis" options={priceOptions} filterKey="price" />
           <FilterSection icon={MapPin} label="Radius" options={radiusOptions} filterKey="radius" />

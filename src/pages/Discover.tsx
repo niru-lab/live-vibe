@@ -128,8 +128,8 @@ export default function Discover() {
                 userTouchedCity.current = true;
                 setSelectedCity(f.city);
                 setFilters(f);
-                const catMap: Record<string, string> = { 'Bar': 'bar', 'Club': 'club', 'Café': 'cafe', 'Events': 'event' };
-                setSelectedCategory(f.category ? catMap[f.category] || null : null);
+                // Categories are multi-select now; the map reads them from `filters`.
+                setSelectedCategory(null);
               }} />
               <RoomzSheet />
             </div>

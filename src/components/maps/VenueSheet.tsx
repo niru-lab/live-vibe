@@ -1,4 +1,9 @@
 import { VerifiedBadge } from '@/components/venue/VerifiedBadge';
+import { VenueReviewsPanel } from '@/components/reviews/VenueRating';
+import { useVenueRating } from '@/hooks/useReviews';
+import { formatRating } from '@/lib/reviews';
+import { PRICE_TIER_LABELS, priceTierSign } from '@/lib/priceTier';
+import { Star } from '@phosphor-icons/react';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Sheet, SheetContent } from '@/components/ui/sheet';
@@ -26,9 +31,10 @@ export interface SheetVenue {
   image_url?: string | null;
   owner_profile_id?: string | null;
   is_verified?: boolean | null;
+  price_tier?: string | null;
 }
 
-type TabKey = 'event' | 'posts' | 'profile';
+type TabKey = 'event' | 'posts' | 'profile' | 'reviews';
 
 interface VenueSheetProps {
   venue: SheetVenue | null;
@@ -97,7 +103,9 @@ export const VenueSheet = ({ venue, open, onOpenChange }: VenueSheetProps) => {
     { key: 'event', label: 'Event' },
     { key: 'posts', label: 'Live Posts' },
     { key: 'profile', label: 'Profil' },
+    { key: 'reviews', label: 'Bewertungen' },
   ];
+  const price = priceTierSign(venue.price_tier);
 
   const openVenueProfile = () => {
     if (profileState !== 'found') {
@@ -122,21 +130,37 @@ export const VenueSheet = ({ venue, open, onOpenChange }: VenueSheetProps) => {
         <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-muted" />
 
         <div className="mb-3">
-          <h2 className="text-base font-semibold text-foreground">{venue.name}{venue.is_verified && <VerifiedBadge className="ml-1.5" />}</h2>
+          <div className="flex items-start justify-between gap-3">
+            <h2 className="min-w-0 text-base font-semibold text-foreground">{venue.name}{venue.is_verified && <VerifiedBadge className="ml-1.5" />}</h2>
+            <div className="flex shrink-0 items-center gap-2 pt-0.5">
+              <SheetRatingChip venueId={venue.id} onClick={() => setTab('reviews')} />
+              {price && (
+                <span
+                  className="rounded-full border border-border/60 px-2 py-0.5 text-xs font-semibold text-foreground"
+                  title={PRICE_TIER_LABELS[venue.price_tier ?? ''] ?? undefined}
+                  aria-label={`Preisniveau: ${PRICE_TIER_LABELS[venue.price_tier ?? ''] ?? price}`}
+                  data-testid="venue-sheet-price"
+                >
+                  {price}
+                </span>
+              )}
+            </div>
+          </div>
           <p className="flex items-center gap-1 text-xs text-muted-foreground">
             <MapPin className="h-3 w-3" />
             {[venue.address, venue.city].filter(Boolean).join(', ') || venue.category}
           </p>
         </div>
 
-        <div className="mb-4 flex gap-4 border-b border-border/60">
+        <div className="mb-4 flex gap-4 overflow-x-auto border-b border-border/60 [scrollbar-width:none]">
           {tabs.map((t) => (
             <button
               key={t.key}
               onClick={() => setTab(t.key)}
               aria-selected={tab === t.key}
               role="tab"
-              className={`min-h-[44px] text-sm transition-colors ${
+              data-testid={`venue-sheet-tab-${t.key}`}
+              className={`min-h-[44px] shrink-0 whitespace-nowrap text-sm transition-colors ${
                 tab === t.key
                   ? 'border-b-2 border-primary font-semibold text-primary'
                   : 'text-muted-foreground'
@@ -274,6 +298,12 @@ export const VenueSheet = ({ venue, open, onOpenChange }: VenueSheetProps) => {
           </div>
         )}
 
+        {tab === 'reviews' && (
+          <div className="space-y-3" data-testid="venue-sheet-reviews">
+            <VenueReviewsPanel venueId={venue.id} venueName={venue.name} />
+          </div>
+        )}
+
         {tab === 'profile' && (
           profileState !== 'found' ? (
             <VenueProfileFallback
@@ -319,5 +349,22 @@ export const VenueSheet = ({ venue, open, onOpenChange }: VenueSheetProps) => {
 
       </SheetContent>
     </Sheet>
+  );
+};
+
+/** "★ 4,6 (12)" or "Neu" – tap opens the reviews tab. */
+const SheetRatingChip = ({ venueId, onClick }: { venueId: string; onClick: () => void }) => {
+  const { data } = useVenueRating(venueId);
+  if (!data) return null;
+  const n = data.review_count ?? 0;
+  return (
+    <button type="button" onClick={onClick} className="flex items-center gap-1 rounded-full border border-border/60 px-2 py-0.5 text-xs font-semibold text-foreground" data-testid="venue-sheet-rating"
+      aria-label={data.avg_overall != null ? `Bewertung ${formatRating(data.avg_overall)} von 5, ${n} Bewertungen` : 'Noch keine Bewertungen'}>
+      {data.avg_overall != null ? (
+        <><Star weight="fill" className="h-3.5 w-3.5 text-amber-400" />{formatRating(data.avg_overall)}<span className="font-normal text-muted-foreground">({n})</span></>
+      ) : (
+        <span className="text-muted-foreground">Neu</span>
+      )}
+    </button>
   );
 };

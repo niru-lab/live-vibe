@@ -51,7 +51,15 @@ export interface FilterablePost {
 
 /** Filters that describe *content*, i.e. they constrain which events qualify. */
 export const hasContentFilters = (f?: FilterState | null) =>
-  !!(f && (f.music || f.vibes || f.time || f.price || f.category));
+  !!(f && (f.music?.length || f.vibes?.length || f.time || f.price || f.category?.length));
+
+/** Chip category → does this event qualify? (Café never: cafés are venues, not events.) */
+const eventMatchesCategory = (event: FilterableEvent, category: string) => {
+  if (category === 'Events') return true;
+  if (category === 'Café') return false;
+  const allowed = EVENT_CATEGORY_MAP[category];
+  return !allowed || allowed.length === 0 || allowed.includes(event.category);
+};
 
 const matchesMusic = (event: FilterableEvent, music: string) => {
   const target = norm(music);
@@ -113,16 +121,17 @@ export const VENUE_CATEGORY_MAP: Record<string, string> = {
   Events: 'event',
 };
 
+/** Venue categories ('bar' | 'club' | 'cafe') picked in the filter, without 'event'. */
+export const venueCategoriesOf = (f?: FilterState | null): string[] =>
+  (f?.category ?? []).map((c) => VENUE_CATEGORY_MAP[c]).filter((c) => c && c !== 'event');
+
 export function matchesEventFilters(event: FilterableEvent, f?: FilterState | null): boolean {
   if (!f) return true;
   if (f.city && f.city !== 'Alle' && norm(event.city) !== norm(f.city)) return false;
-  if (f.category) {
-    const allowed = EVENT_CATEGORY_MAP[f.category];
-    if (allowed && allowed.length > 0 && !allowed.includes(event.category)) return false;
-    if (f.category === 'Café') return false; // Cafés are venues, not events
-  }
-  if (f.music && !matchesMusic(event, f.music)) return false;
-  if (f.vibes && !matchesVibe(event, f.vibes)) return false;
+  // Multi-select: within one group any choice may match (OR), across groups all must (AND).
+  if (f.category?.length && !f.category.some((c) => eventMatchesCategory(event, c))) return false;
+  if (f.music?.length && !f.music.some((m) => matchesMusic(event, m))) return false;
+  if (f.vibes?.length && !f.vibes.some((v) => matchesVibe(event, v))) return false;
   if (f.time && !matchesTime(event, f.time)) return false;
   if (f.price && !matchesPrice(event, f.price)) return false;
   return true;
@@ -151,10 +160,11 @@ export function filterVenues<V extends FilterableVenue>(
   if (!hasContentFilters(f)) return venues;
   // A pure category selection on a venue category (Bar/Club/Café) keeps venues
   // of that category even without an event.
-  const venueCat = f?.category ? VENUE_CATEGORY_MAP[f.category] : null;
-  const onlyCategory = !!f && !f.music && !f.vibes && !f.time && !f.price;
-  if (onlyCategory && venueCat && venueCat !== 'event') {
-    return venues.filter((v) => v.category === venueCat);
+  const venueCats = venueCategoriesOf(f);
+  const onlyCategory = !!f && !f.music?.length && !f.vibes?.length && !f.time && !f.price;
+  if (onlyCategory && venueCats.length) {
+    const withEvents = f!.category.includes('Events');
+    return venues.filter((v) => venueCats.includes(v.category ?? '') || (withEvents && matchingEvents.some((e) => venueHostsEvent(v, e))));
   }
   return venues.filter((v) => matchingEvents.some((e) => venueHostsEvent(v, e)));
 }

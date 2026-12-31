@@ -2,7 +2,7 @@ import { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import Map, { Marker, Popup, Source, Layer, NavigationControl } from 'react-map-gl/mapbox';
 import { MapEventRsvp } from '@/components/maps/MapEventRsvp';
 import type { FilterState } from '@/components/discover/DiscoverFilters';
-import { matchesEventFilters, filterVenues, filterPosts, hasContentFilters } from '@/lib/discoverFilters';
+import { matchesEventFilters, filterVenues, filterPosts, hasContentFilters, VENUE_CATEGORY_MAP } from '@/lib/discoverFilters';
 import { VenueSheet, type SheetVenue } from '@/components/maps/VenueSheet';
 import { track } from '@/lib/analytics';
 
@@ -223,6 +223,16 @@ interface StuttgartMapProps {
 export function StuttgartMap({ selectedCity, selectedCategory: externalCategory, searchQuery = '', filters = null, onResetFilters }: StuttgartMapProps) {
   const [internalCategory, setInternalCategory] = useState<string | null>(null);
   const selectedCategory = externalCategory ?? internalCategory;
+  // Filter categories (multi) win over the single legend category: e.g. ['bar','club','event'].
+  const filterCategoryKeys = (filters?.category ?? []).join('|');
+  const activeCategories = useMemo<string[]>(() => {
+    const fromFilter = (filters?.category ?? []).map((c) => VENUE_CATEGORY_MAP[c]).filter(Boolean);
+    if (fromFilter.length) return fromFilter;
+    return selectedCategory ? [selectedCategory] : [];
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filterCategoryKeys, selectedCategory]);
+  const showEvents = activeCategories.length === 0 || activeCategories.includes('event');
+  const venueCategories = activeCategories.filter((c) => c !== 'event');
   const setSelectedCategory = (cat: string | null) => setInternalCategory(cat);
   const [legendCollapsed, setLegendCollapsed] = useState(true);
   const [popupInfo, setPopupInfo] = useState<any>(null);
@@ -445,13 +455,12 @@ export function StuttgartMap({ selectedCity, selectedCategory: externalCategory,
     const base = filterVenues((venues || []) as any[], matchingEvents as any[], filters);
     const filtered = base.filter((v: any) => {
       if (effectiveCity && effectiveCity !== 'Alle' && v.city?.toLowerCase() !== effectiveCity.toLowerCase()) return false;
-      if (selectedCategory && selectedCategory !== 'event' && v.category !== selectedCategory) return false;
-      if (selectedCategory === 'event') return false;
+      if (activeCategories.length && !venueCategories.includes(v.category)) return false;
       if (searchLower && !searchCity && !v.name.toLowerCase().includes(searchLower) && !v.address.toLowerCase().includes(searchLower) && !v.category.toLowerCase().includes(searchLower) && !v.city?.toLowerCase().includes(searchLower)) return false;
       return isInMapArea(v.latitude, v.longitude, searchArea);
     });
     return filtered;
-  }, [venues, matchingEvents, filters, effectiveCity, selectedCategory, searchLower, searchCity, searchArea]);
+  }, [venues, matchingEvents, filters, effectiveCity, activeCategories, venueCategories, searchLower, searchCity, searchArea]);
 
   const matchingVenueIds = useMemo(() => new Set(venueMarkers.map((v: any) => v.id)), [venueMarkers]);
 
@@ -469,7 +478,7 @@ export function StuttgartMap({ selectedCity, selectedCategory: externalCategory,
 
   // Build event markers (for popup interaction)
   const eventMarkers = useMemo(() => {
-    if (selectedCategory && selectedCategory !== 'event') return [];
+    if (!showEvents) return [];
     return (matchingEvents || [])
       .map(event => {
         let coords: [number, number] | null = null;
@@ -489,7 +498,7 @@ export function StuttgartMap({ selectedCity, selectedCategory: externalCategory,
         return { ...event, coords, isPrivateHouseParty, directionLabel };
       })
       .filter(Boolean) as any[];
-  }, [matchingEvents, effectiveCity, selectedCategory, searchLower, searchCity, acceptedHouseParties, searchArea, cityCoords]);
+  }, [matchingEvents, effectiveCity, showEvents, searchLower, searchCity, acceptedHouseParties, searchArea, cityCoords]);
 
   const visibleMoments = (hasContentFilters(filters) ? [] : (momentXPosts || [])).filter(post =>
     post.latitude !== null && post.longitude !== null && isInMapArea(post.latitude, post.longitude, searchArea));
@@ -528,7 +537,7 @@ export function StuttgartMap({ selectedCity, selectedCategory: externalCategory,
         <NavigationControl position="top-right" showCompass={false} />
 
         {/* Heatmap Layer */}
-        {(!selectedCategory || selectedCategory === 'event') && (
+        {showEvents && (
           <Source id="events-heatmap" type="geojson" data={heatmapData}>
             <Layer {...heatmapLayer} />
           </Source>
