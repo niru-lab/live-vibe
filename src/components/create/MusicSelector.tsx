@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { MusicNote, Play, Pause, Check, MagnifyingGlass, X } from '@phosphor-icons/react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -91,7 +91,33 @@ export function MusicSelector({ selectedTrack, onSelect }: MusicSelectorProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [playingTrackId, setPlayingTrackId] = useState<string | null>(null);
-  const [audioRef, setAudioRef] = useState<HTMLAudioElement | null>(null);
+  // One preview at a time. Kept in a ref so every exit path can stop it (see stopPreview).
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+
+  /** Stops and releases the preview. Bug 01.01.2027: the preview kept playing after posting / closing the sheet. */
+  const stopPreview = useCallback(() => {
+    const audio = audioRef.current;
+    audioRef.current = null;
+    if (audio) {
+      audio.onended = null;
+      audio.pause();
+      audio.removeAttribute('src');
+      audio.load();
+    }
+    setPlayingTrackId(null);
+  }, []);
+
+  // Stop when the component leaves the screen (post created, back, other page) and when the app goes to the background.
+  useEffect(() => {
+    const onHidden = () => { if (document.visibilityState === 'hidden') stopPreview(); };
+    document.addEventListener('visibilitychange', onHidden);
+    window.addEventListener('pagehide', stopPreview);
+    return () => {
+      document.removeEventListener('visibilitychange', onHidden);
+      window.removeEventListener('pagehide', stopPreview);
+      stopPreview();
+    };
+  }, [stopPreview]);
 
   const filteredTracks = MUSIC_LIBRARY.filter(
     (track) =>
@@ -101,34 +127,32 @@ export function MusicSelector({ selectedTrack, onSelect }: MusicSelectorProps) {
   );
 
   const handlePlayPreview = (track: MusicTrack) => {
-    if (audioRef) {
-      audioRef.pause();
-    }
-
-    if (playingTrackId === track.id) {
-      setPlayingTrackId(null);
-      return;
-    }
+    const wasPlaying = playingTrackId === track.id;
+    stopPreview();
+    if (wasPlaying) return;
 
     const audio = new Audio(track.url);
     audio.volume = 0.5;
-    audio.play();
-    audio.onended = () => setPlayingTrackId(null);
-    setAudioRef(audio);
+    audio.onended = () => { if (audioRef.current === audio) stopPreview(); };
+    audioRef.current = audio;
     setPlayingTrackId(track.id);
+    audio.play().catch(() => { if (audioRef.current === audio) stopPreview(); });
   };
 
   const handleSelectTrack = (track: MusicTrack) => {
-    if (audioRef) {
-      audioRef.pause();
-    }
-    setPlayingTrackId(null);
+    stopPreview();
     onSelect(track);
     setIsOpen(false);
   };
 
   const handleRemoveTrack = () => {
+    stopPreview();
     onSelect(null);
+  };
+
+  const handleOpenChange = (open: boolean) => {
+    if (!open) stopPreview();
+    setIsOpen(open);
   };
 
   return (
@@ -162,7 +186,7 @@ export function MusicSelector({ selectedTrack, onSelect }: MusicSelectorProps) {
           </div>
         </div>
       ) : (
-        <Sheet open={isOpen} onOpenChange={setIsOpen}>
+        <Sheet open={isOpen} onOpenChange={handleOpenChange}>
           <SheetTrigger asChild>
             <button className="flex w-full items-center gap-3 rounded-2xl border border-dashed border-border/50 bg-muted/50 p-4 transition-colors hover:border-primary/50 hover:bg-muted">
               <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-muted">

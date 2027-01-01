@@ -16,6 +16,8 @@ import { BellButton } from '@/components/profile/BellButton';
 import { ArrowLeft, MapPin } from 'lucide-react';
 import { recordAdInterest } from '@/hooks/useFeedAds';
 import { goBack } from '@/lib/goBack';
+import { isTextOnlyPost } from '@/lib/postMedia';
+import { TextPostTile } from '@/components/feed/TextPostTile';
 
 export default function VenueProfile() {
   const { id } = useParams<{ id: string }>();
@@ -174,7 +176,9 @@ export default function VenueProfile() {
                 <div className="grid grid-cols-3 gap-1.5">
                   {posts!.map((post) => (
                     <div key={post.id} className="relative aspect-square overflow-hidden rounded-lg bg-muted">
-                      {post.media_type === 'video' ? (
+                      {isTextOnlyPost(post) ? (
+                        <TextPostTile caption={post.caption} />
+                      ) : post.media_type === 'video' ? (
                         <video src={post.media_url} className="h-full w-full object-cover" muted />
                       ) : (
                         <img

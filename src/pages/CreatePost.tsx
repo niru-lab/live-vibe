@@ -321,6 +321,9 @@ export default function CreatePost() {
         awardSocialCloud.mutate({ action: 'venue_linked_post', refType: 'venue', refId: linkedVenueId, silent: true });
       }
       const wasFirstPost = isFirstPostPending;
+      // Close all detail rows: unmounts the music selector, which stops a running preview
+      // (the first-post share sheet keeps this page open – bug 01.01.2027).
+      setOpenRow(null);
 
       queryClient.invalidateQueries({ queryKey: ['guest-activation'] });
       toast({ title: 'Gepostet! 🎉', description: 'Dein Beitrag wurde erfolgreich geteilt.' });

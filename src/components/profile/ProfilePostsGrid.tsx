@@ -6,6 +6,8 @@ import { PostDetailDialog } from '@/components/feed/PostDetailDialog';
 import { useUserPosts, useTaggedPosts } from '@/hooks/useUserPosts';
 import { useUserLikes, useLikePost } from '@/hooks/usePosts';
 import type { PostWithAuthor } from '@/hooks/usePosts';
+import { isTextOnlyPost } from '@/lib/postMedia';
+import { TextPostTile } from '@/components/feed/TextPostTile';
 
 interface ProfilePostsGridProps {
   profileId?: string;
@@ -85,7 +87,9 @@ const PostsGrid = ({ posts, isLoading, onPostClick, emptyMessage }: { posts?: Po
         const isLive = (post as any).post_type === 'moment_x' || (new Date().getTime() - new Date(post.created_at).getTime()) < 30 * 60 * 1000;
         return (
           <button key={post.id} onClick={() => onPostClick(post)} className="group relative aspect-square overflow-hidden rounded-lg bg-muted focus:outline-none transition-all duration-300 hover:scale-[1.03] hover:z-10">
-            {post.media_type === 'video' ? (
+            {isTextOnlyPost(post) ? (
+              <TextPostTile caption={post.caption} />
+            ) : post.media_type === 'video' ? (
               <><video src={post.media_url} className="h-full w-full object-cover" muted /><div className="absolute right-2 top-2 glass rounded-full p-1.5"><Play weight="fill" className="h-3 w-3 text-white" /></div></>
             ) : (
               <GridImage src={post.media_url} alt={post.caption || 'Post'} />

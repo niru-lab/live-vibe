@@ -25,6 +25,8 @@ import { EventSocialContext } from '@/components/events/EventSocialContext';
 import { approximateDistanceKm, isInMapArea, type MapArea } from '@/lib/mapArea';
 import { useEventHeat } from '@/hooks/useEventHeat';
 import { heatMarkerSize, heatPhase, heatScore } from '@/lib/eventHeat';
+import { isTextOnlyPost } from '@/lib/postMedia';
+import { TextPostTile } from '@/components/feed/TextPostTile';
 
 // feyrn dark map style
 const MAP_STYLE = 'mapbox://styles/mapbox/dark-v11';
@@ -697,7 +699,9 @@ export function StuttgartMap({ selectedCity, selectedCategory: externalCategory,
                               className="relative aspect-square rounded-lg overflow-hidden cursor-pointer"
                               onClick={() => navigate(`/?venue=${popupInfo.data.id}`)}
                             >
-                              {post.media_type === 'video' ? (
+                              {isTextOnlyPost(post) ? (
+                                <TextPostTile caption={post.caption} size="xs" />
+                              ) : post.media_type === 'video' ? (
                                 <video src={post.media_url} className="w-full h-full object-cover" muted />
                               ) : (
                                 <img src={post.media_url} alt={post.caption || 'Post'} className="w-full h-full object-cover" />
@@ -816,7 +820,7 @@ export function StuttgartMap({ selectedCity, selectedCategory: externalCategory,
                       </span>
                     </Link>
                   )}
-                  {popupInfo.data.media_url && (
+                  {!isTextOnlyPost(popupInfo.data) && (
                     <img src={popupInfo.data.media_url} alt="" className="w-full h-32 object-cover rounded-lg mb-2" />
                   )}
                   <p data-testid="post-content" className="text-xs text-foreground mb-2">

@@ -10,6 +10,7 @@ import { useComments, useAddComment, useDeleteComment } from '@/hooks/useComment
 import { useProfile } from '@/hooks/useProfile';
 import { ReportDialog } from '@/components/moderation/ReportDialog';
 import type { PostWithAuthor } from '@/hooks/usePosts';
+import { isTextOnlyPost } from '@/lib/postMedia';
 
 interface PostDetailDialogProps {
   post: PostWithAuthor | null;
@@ -62,19 +63,19 @@ export const PostDetailDialog = ({ post, isLiked, onLike, onClose }: PostDetailD
               </button>
             </div>
 
-            {/* Media */}
-            <div className="relative bg-muted w-full shrink-0 flex items-center justify-center max-h-[30dvh]">
+            {/* Media (none for text-only posts) */}
+            {!isTextOnlyPost(post) && <div className="relative bg-muted w-full shrink-0 flex items-center justify-center max-h-[30dvh]">
               {post.media_type === 'video' ? (
                 <video src={post.media_url} className="w-full max-h-[30dvh] object-contain" controls playsInline />
               ) : (
                 <img src={post.media_url} alt={post.caption || ''} className="w-full max-h-[30dvh] object-contain" />
               )}
-            </div>
+            </div>}
 
             {/* Caption + actions */}
             <div className="px-4 py-3 border-b border-border shrink-0">
               {post.caption && (
-                <p className="text-sm text-foreground/90 whitespace-pre-wrap mb-3">{post.caption}</p>
+                <p className={`${isTextOnlyPost(post) ? 'text-lg font-semibold text-foreground' : 'text-sm text-foreground/90'} whitespace-pre-wrap mb-3`} data-testid="post-detail-caption">{post.caption}</p>
               )}
               <div className="flex items-center gap-4">
                 <button

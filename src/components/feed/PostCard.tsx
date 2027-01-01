@@ -27,6 +27,7 @@ import { useDeletePost } from '@/hooks/usePosts';
 import { useBlockUser } from '@/hooks/useBlockUser';
 import { ReportDialog } from '@/components/moderation/ReportDialog';
 import type { PostWithAuthor } from '@/hooks/usePosts';
+import { isTextOnlyPost } from '@/lib/postMedia';
 
 interface PostCardProps {
   post: PostWithAuthor;
@@ -55,6 +56,8 @@ const PostCardComponent = ({ post, isLiked, onLike, onDeleted }: PostCardProps) 
   const splitIdx = captionText.indexOf('\n');
   const titleText = splitIdx > -1 ? captionText.slice(0, splitIdx) : captionText;
   const descriptionText = splitIdx > -1 ? captionText.slice(splitIdx + 1).trim() : '';
+  // Text-only post: no image column (an empty <img> showed the caption as alt text in a blank box).
+  const textOnly = isTextOnlyPost(post);
 
   const handleDelete = async () => {
     try {
@@ -76,9 +79,9 @@ const PostCardComponent = ({ post, isLiked, onLike, onDeleted }: PostCardProps) 
         }}
       >
         {/* Top row: image + content */}
-        <div className="flex" style={{ minHeight: '260px' }}>
+        <div className="flex" style={{ minHeight: textOnly ? undefined : '260px' }} data-testid={textOnly ? 'post-text-only' : undefined}>
           {/* Left image */}
-          <div
+          {!textOnly && <div
             style={{ width: '220px', height: '260px', flexShrink: 0 }}
             className="relative bg-muted overflow-hidden"
           >
@@ -97,9 +100,9 @@ const PostCardComponent = ({ post, isLiked, onLike, onDeleted }: PostCardProps) 
                 loading="lazy"
               />
             )}
-          </div>
+          </div>}
 
-          {/* Right content */}
+          {/* Right content (full width for text-only posts) */}
           <div
             className="flex flex-col justify-between"
             style={{
@@ -176,13 +179,13 @@ const PostCardComponent = ({ post, isLiked, onLike, onDeleted }: PostCardProps) 
               <h3
                 className="text-foreground"
                 style={{
-                  fontSize: '15px',
+                  fontSize: textOnly ? '18px' : '15px',
                   fontWeight: 600,
                   letterSpacing: '-0.01em',
                   lineHeight: 1.3,
-                  marginTop: '8px',
+                  marginTop: textOnly ? '12px' : '8px',
                   display: '-webkit-box',
-                  WebkitLineClamp: 2,
+                  WebkitLineClamp: textOnly ? 6 : 2,
                   WebkitBoxOrient: 'vertical',
                   overflow: 'hidden',
                 }}
@@ -196,11 +199,11 @@ const PostCardComponent = ({ post, isLiked, onLike, onDeleted }: PostCardProps) 
               <p
                 className="text-muted-foreground"
                 style={{
-                  fontSize: '12px',
+                  fontSize: textOnly ? '14px' : '12px',
                   lineHeight: 1.45,
                   marginTop: '6px',
                   display: '-webkit-box',
-                  WebkitLineClamp: 3,
+                  WebkitLineClamp: textOnly ? 8 : 3,
                   WebkitBoxOrient: 'vertical',
                   overflow: 'hidden',
                 }}

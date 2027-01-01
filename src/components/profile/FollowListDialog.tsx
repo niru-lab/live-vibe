@@ -7,6 +7,8 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useFollowers, useFollowing, useMutualLikedPosts, type FollowProfile, type MutualLikedPost } from '@/hooks/useFollowLists';
 import { useProfile } from '@/hooks/useProfile';
 import { Users, Heart } from '@phosphor-icons/react';
+import { isTextOnlyPost } from '@/lib/postMedia';
+import { TextPostTile } from '@/components/feed/TextPostTile';
 
 interface FollowListDialogProps {
   open: boolean;
@@ -178,8 +180,10 @@ const MutualLikesList = ({ posts, isLoading, onClose }: { posts: MutualLikedPost
           onClick={() => { onClose(); navigate(`/?post=${post.post_id}`); }}
           className="w-full flex items-center gap-3 p-2 rounded-xl glass hover:bg-white/10 transition-colors text-left"
         >
-          <div className="h-16 w-16 rounded-lg overflow-hidden bg-[#12121A] shrink-0">
-            {post.media_type === 'video' ? (
+          <div className="relative h-16 w-16 rounded-lg overflow-hidden bg-[#12121A] shrink-0">
+            {isTextOnlyPost(post) ? (
+              <TextPostTile caption={post.caption} size="xs" />
+            ) : post.media_type === 'video' ? (
               <video src={post.media_url} className="h-full w-full object-cover" muted />
             ) : (
               <img src={post.media_url} alt="" className="h-full w-full object-cover" loading="lazy" />

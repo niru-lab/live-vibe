@@ -20,6 +20,8 @@ import { LiveOfferList } from '@/components/offers/LiveOfferCard';
 import { useVenueLiveOffers } from '@/hooks/useVenueOffers';
 import { MapPin, ArrowRight, Image as ImageIcon } from 'lucide-react';
 import { recordAdInterest } from '@/hooks/useFeedAds';
+import { isTextOnlyPost } from '@/lib/postMedia';
+import { TextPostTile } from '@/components/feed/TextPostTile';
 
 export interface SheetVenue {
   id: string;
@@ -276,7 +278,9 @@ export const VenueSheet = ({ venue, open, onOpenChange }: VenueSheetProps) => {
               <div className="grid grid-cols-3 gap-1.5">
                 {posts!.map((post) => (
                   <div key={post.id} className="relative aspect-square overflow-hidden rounded-lg bg-muted">
-                    {post.media_type === 'video' ? (
+                    {isTextOnlyPost(post) ? (
+                      <TextPostTile caption={post.caption} />
+                    ) : post.media_type === 'video' ? (
                       <video src={post.media_url} className="h-full w-full object-cover" muted />
                     ) : (
                       <img

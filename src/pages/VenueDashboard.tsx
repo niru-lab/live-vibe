@@ -31,6 +31,8 @@ import { VenueFirstEventNudge } from '@/components/events/VenueFirstEventNudge';
 import { VenueOffersSection } from '@/components/offers/VenueOffersSection';
 import { track } from '@/lib/analytics';
 import { goBack } from '@/lib/goBack';
+import { isTextOnlyPost } from '@/lib/postMedia';
+import { TextPostTile } from '@/components/feed/TextPostTile';
 
 type Tab = 'overview' | 'events' | 'content' | 'offers';
 type Sort = 'upcoming' | 'newest' | 'rsvp' | 'engagement';
@@ -367,8 +369,10 @@ export default function VenueDashboard() {
             ) : (
               content.map((p) => (
                 <div key={p.post_id} className="flex items-center gap-3 rounded-2xl border border-border/60 bg-card/70 p-3">
-                  <div className="h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-muted">
-                    {p.media_type === 'video' ? (
+                  <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-muted">
+                    {isTextOnlyPost(p) ? (
+                      <TextPostTile caption="Text-Post" size="xs" />
+                    ) : p.media_type === 'video' ? (
                       <video src={p.media_url} className="h-full w-full object-cover" muted />
                     ) : (
                       <img src={p.media_url} alt="Post zu deinem Spot" loading="lazy" className="h-full w-full object-cover" />

@@ -27,6 +27,8 @@ import { useAnalyticsConsent } from '@/hooks/useAnalyticsConsent';
 import { track } from '@/lib/analytics';
 import { recordAdInterest } from '@/hooks/useFeedAds';
 import { goBack } from '@/lib/goBack';
+import { isTextOnlyPost } from '@/lib/postMedia';
+import { TextPostTile } from '@/components/feed/TextPostTile';
 
 export default function UserProfile() {
   const { username } = useParams<{ username: string }>();
@@ -257,9 +259,11 @@ export default function UserProfile() {
                   <button
                     key={p.id}
                     onClick={() => setSelectedPost(p as unknown as PostWithAuthor)}
-                    className="aspect-square overflow-hidden rounded-md bg-[#12121A] hover:opacity-80 transition-opacity"
+                    className="relative aspect-square overflow-hidden rounded-md bg-[#12121A] hover:opacity-80 transition-opacity"
                   >
-                    {p.media_type === 'video' ? (
+                    {isTextOnlyPost(p) ? (
+                      <TextPostTile caption={p.caption} />
+                    ) : p.media_type === 'video' ? (
                       <video src={p.media_url} className="h-full w-full object-cover" muted />
                     ) : (
                       <img src={p.media_url} alt={p.caption || ''} className="h-full w-full object-cover" loading="lazy" />
