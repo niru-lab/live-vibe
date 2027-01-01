@@ -88,19 +88,19 @@ export function SendMessageDialog({ open, onOpenChange, recipient }: SendMessage
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         data-testid="chat-container"
-        className="bg-white dark:bg-[#12121A] border-gray-200 dark:border-white/10 text-gray-900 dark:text-white max-w-md flex flex-col p-0 overflow-hidden"
+        className="bg-[#12121A] border-white/10 text-white max-w-md flex flex-col p-0 overflow-hidden"
       >
-        <DialogHeader className="px-5 pt-5 pb-3 border-b border-gray-200 dark:border-white/10">
-          <DialogTitle className="text-gray-900 dark:text-white flex items-center gap-3">
+        <DialogHeader className="px-5 pt-5 pb-3 border-b border-white/10">
+          <DialogTitle className="text-white flex items-center gap-3">
             <Avatar className="h-9 w-9">
               <AvatarImage src={recipient.avatar_url || ''} />
-              <AvatarFallback className="bg-gray-100 dark:bg-[#1A1A24] text-gray-700 dark:text-white text-xs">
+              <AvatarFallback className="bg-[#1A1A24] text-white text-xs">
                 {recipient.display_name?.[0]}
               </AvatarFallback>
             </Avatar>
             <div className="text-left flex-1 min-w-0">
-              <p className="text-sm font-semibold text-gray-900 dark:text-white">{recipient.display_name}</p>
-              <p className="text-[11px] text-gray-500 dark:text-[#A0A0B0] font-normal">@{recipient.username}</p>
+              <p className="text-sm font-semibold text-white">{recipient.display_name}</p>
+              <p className="text-[11px] text-[#A0A0B0] font-normal">@{recipient.username}</p>
             </div>
             <SafetyMenu
               targetType="message"
@@ -112,8 +112,8 @@ export function SendMessageDialog({ open, onOpenChange, recipient }: SendMessage
         </DialogHeader>
 
         {isPendingIncoming && acceptRequestId && (
-          <div className="mx-5 mt-3 rounded-xl border border-gray-200 dark:border-[#7C3AED]/40 bg-gray-50 dark:bg-[#7C3AED]/10 p-3">
-            <p className="text-sm text-gray-900 dark:text-white">
+          <div className="mx-5 mt-3 rounded-xl border border-[#7C3AED]/40 bg-[#7C3AED]/10 p-3">
+            <p className="text-sm text-white">
               <span className="font-semibold">{recipient.display_name}</span> möchte mit dir schreiben
             </p>
             <div className="flex gap-2 mt-2">
@@ -128,7 +128,7 @@ export function SendMessageDialog({ open, onOpenChange, recipient }: SendMessage
                 size="sm"
                 variant="outline"
                 onClick={() => declineReq.mutate(acceptRequestId)}
-                className="flex-1 gap-1.5 bg-white border-gray-200 text-gray-700 hover:bg-gray-50 dark:bg-white/[0.04] dark:border-white/10 dark:text-white dark:hover:bg-white/10"
+                className="flex-1 gap-1.5 bg-white/[0.04] border-white/10 text-white hover:bg-white/10"
               >
                 <X weight="bold" className="h-4 w-4" /> Ablehnen
               </Button>
@@ -137,13 +137,13 @@ export function SendMessageDialog({ open, onOpenChange, recipient }: SendMessage
         )}
 
         {isDeclined && (
-          <div className="mx-5 mt-3 rounded-xl border border-red-200 dark:border-red-500/30 bg-red-50 dark:bg-red-500/10 p-3 text-sm text-red-700 dark:text-red-300">
+          <div className="mx-5 mt-3 rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-300">
             Anfrage wurde abgelehnt
           </div>
         )}
 
         {isPendingOutgoing && (
-          <div className="mx-5 mt-3 rounded-xl border border-amber-200 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-500/10 p-3 text-xs text-amber-700 dark:text-amber-300">
+          <div className="mx-5 mt-3 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-300">
             Nachricht gesendet — warte auf Bestätigung
           </div>
         )}
@@ -156,7 +156,7 @@ export function SendMessageDialog({ open, onOpenChange, recipient }: SendMessage
           )}
         >
           {conversation.length === 0 ? (
-            <p className="text-xs text-gray-500 dark:text-[#A0A0B0] text-center py-6">Noch keine Nachrichten</p>
+            <p className="text-xs text-[#A0A0B0] text-center py-6">Noch keine Nachrichten</p>
           ) : (
             conversation.map((m: any) => {
               const isMine = m.sender_id === myProfile?.id;
@@ -167,8 +167,8 @@ export function SendMessageDialog({ open, onOpenChange, recipient }: SendMessage
                   className={cn(
                     'max-w-[80%] rounded-2xl px-3 py-2 text-sm',
                     isMine
-                      ? 'self-end bg-gray-900 text-white dark:bg-purple-600 dark:text-white'
-                      : 'self-start bg-gray-100 border border-gray-200 text-gray-900 dark:bg-white/10 dark:text-white dark:border-transparent',
+                      ? 'self-end bg-purple-600 text-white'
+                      : 'self-start border bg-white/10 text-white border-transparent',
                   )}
                 >
                   <span data-testid="chat-message">{m.content}</span>
@@ -189,7 +189,7 @@ export function SendMessageDialog({ open, onOpenChange, recipient }: SendMessage
           </div>
         )}
 
-        <div className="px-5 py-3 border-t border-gray-200 dark:border-white/10 flex items-end gap-2 bg-white dark:bg-white/[0.02]">
+        <div className="px-5 py-3 border-t border-white/10 flex items-end gap-2 bg-white/[0.02]">
           <Textarea
             data-testid="chat-input"
             value={content}
@@ -203,7 +203,7 @@ export function SendMessageDialog({ open, onOpenChange, recipient }: SendMessage
             }}
             placeholder={inputDisabled ? (isDeclined ? 'Anfrage wurde abgelehnt' : 'Anfrage zuerst annehmen') : 'Nachricht…'}
             disabled={inputDisabled}
-            className="min-h-[44px] max-h-[120px] bg-white border-gray-200 text-gray-900 placeholder:text-gray-400 dark:bg-white/5 dark:border-white/10 dark:text-white dark:placeholder:text-[#A0A0B0] resize-none disabled:opacity-60"
+            className="min-h-[44px] max-h-[120px] bg-white/5 border-white/10 text-white placeholder:text-[#A0A0B0] resize-none disabled:opacity-60"
             maxLength={500}
             onKeyDown={(e) => {
               if (e.key === 'Enter' && !e.shiftKey) {

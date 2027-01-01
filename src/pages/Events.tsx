@@ -594,7 +594,7 @@ interface EmptyStateProps { title: string; description: string; onAction?: () =>
 
 function EmptyState({ title, description, onAction, actionLabel, onSecondaryAction, secondaryLabel }: EmptyStateProps) {
   return (
-    <div className="flex flex-col items-center justify-center rounded-3xl bg-[#FBEBDD]/70 px-6 py-12 text-center dark:bg-primary/10" data-testid="events-empty">
+    <div className="flex flex-col items-center justify-center rounded-3xl px-6 py-12 text-center bg-primary/10" data-testid="events-empty">
       <div className="mb-4 flex h-20 w-20 items-center justify-center rounded-full bg-background/70">
         <Confetti weight="duotone" className="h-10 w-10 text-primary" />
       </div>

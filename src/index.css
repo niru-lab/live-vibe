@@ -44,27 +44,10 @@
 
 
 /* ============================================================
-   Feyrn Dual-Theme color tokens (additive, parallel to HSL system)
-   Light = :root (default), Dark = [data-theme="dark"]
+   Feyrn color tokens — dark only (light mode removed 01.01.2027)
    Use via: var(--color-bg-base), var(--color-accent), ...
    ============================================================ */
 :root {
-  --color-bg-base:        #FFFBF8;
-  --color-bg-surface:     #FFFFFF;
-  --color-bg-elevated:    #FFF5EE;
-  --color-accent:         #FF5C00;
-  --color-accent-hover:   #FF7A2B;
-  --color-accent-pale:    #FFF0E8;
-  --color-accent-mid:     #FFD4B8;
-  --color-text-primary:   #1A1208;
-  --color-text-secondary: #6B5B4E;
-  --color-text-muted:     #A89080;
-  --color-border:         #F0E6DC;
-  --color-border-strong:  #E0CFC0;
-  --color-accent-gradient: linear-gradient(135deg, #FF5C00, #FF9F5C);
-}
-
-[data-theme="dark"] {
   --color-bg-base:        #0A0A0F;
   --color-bg-surface:     #12121A;
   --color-bg-elevated:    #1C1C28;
@@ -100,55 +83,8 @@
     --tracking-normal: 0em;
     --tracking-wide: 0.02em;
 
-    /* Light mode — Feyrn Orange/Cream */
-    --background: 24 60% 99%;          /* #FFFBF8 */
-    --foreground: 30 56% 7%;           /* #1A1208 */
-    --card: 0 0% 100%;                 /* #FFFFFF */
-    --card-foreground: 30 56% 7%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 30 56% 7%;
-    --primary: 22 100% 50%;            /* #FF5C00 */
-    --primary-foreground: 0 0% 100%;
-    --secondary: 24 75% 97%;           /* #FFF5EE elevated */
-    --secondary-foreground: 30 56% 7%;
-    --muted: 24 75% 97%;
-    --muted-foreground: 24 16% 36%;    /* #6B5B4E */
-    --accent: 22 100% 50%;
-    --accent-foreground: 0 0% 100%;
-    --destructive: 0 72% 51%;
-    --destructive-foreground: 0 0% 100%;
-    --border: 30 38% 90%;              /* #F0E6DC */
-    --input: 30 38% 90%;
-    --ring: 22 100% 50%;
-    --radius: 1.5rem;
 
-    /* Neon colors */
-    --neon-purple: 22 100% 50%;
-    --neon-pink: 19 100% 58%;
-    --neon-blue: 22 100% 50%;
-    --neon-cyan: 22 100% 50%;
-    --neon-green: 22 100% 50%;
-    --neon-orange: 22 100% 50%;
-
-    /* Gradients — orange in light */
-    --gradient-primary: linear-gradient(135deg, #FF5C00, #FF9F5C);
-    --gradient-secondary: linear-gradient(135deg, #FF5C00, #FF7A2B);
-    --gradient-sunset: linear-gradient(135deg, #FF5C00, #FF9F5C);
-    --gradient-dark: linear-gradient(180deg, #FFFBF8, #FFF5EE);
-    --gradient-hero: linear-gradient(135deg, hsl(24 75% 97% / 0.8), hsl(24 60% 99% / 0.95));
-
-    --sidebar-background: 0 0% 100%;
-    --sidebar-foreground: 30 56% 7%;
-    --sidebar-primary: 22 100% 50%;
-    --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 24 75% 97%;
-    --sidebar-accent-foreground: 30 56% 7%;
-    --sidebar-border: 30 38% 90%;
-    --sidebar-ring: 22 100% 50%;
-  }
-
-  .dark {
-    /* Dark mode — Feyrn Violet/Deep */
+    /* Colors — dark only (Feyrn Violet/Deep) */
     --background: 240 22% 5%;          /* #0A0A0F */
     --foreground: 250 100% 97%;        /* #F0EEFF */
     --card: 240 17% 9%;                /* #12121A */
@@ -190,68 +126,7 @@
     --sidebar-accent-foreground: 250 100% 97%;
     --sidebar-border: 256 23% 18%;
     --sidebar-ring: 262 83% 58%;
-  }
-
-  /* ============================================================
-     LIGHT MODE: Theme overrides for built-in utility classes from
-     this file (.glass, .glass-pill, .avatar-gradient-ring,
-     .tab-underline-active, .text-gradient-brand, mapbox popup).
-     Components themselves use semantic tokens (bg-card, text-foreground...)
-     so they theme automatically — these overrides only retune the
-     glassmorphism + brand gradient utilities.
-     ============================================================ */
-  html:not(.dark) {
-    color-scheme: light;
-  }
-
-  /* Brand text gradient (violet→pink) → orange in light */
-  html:not(.dark) .text-gradient-brand {
-    background: linear-gradient(135deg, #FF5C00, #FF9F5C) !important;
-    -webkit-background-clip: text !important;
-    background-clip: text !important;
-    -webkit-text-fill-color: transparent !important;
-    color: transparent !important;
-  }
-
-  /* Avatar gradient ring (orange in light) */
-  html:not(.dark) .avatar-gradient-ring {
-    background: conic-gradient(from 0deg, #FF5C00, #FF9F5C, #FF5C00, #FF9F5C, #FF5C00) !important;
-    box-shadow: 0 0 30px rgba(255, 92, 0, 0.35) !important;
-  }
-
-  /* Tab underline (orange in light) */
-  html:not(.dark) .tab-underline-active::after {
-    background: linear-gradient(90deg, #FF5C00, #FF9F5C) !important;
-    box-shadow: 0 0 8px rgba(255, 92, 0, 0.5) !important;
-  }
-
-  /* Glass pill / glass on light bg */
-  html:not(.dark) .glass-pill {
-    background: rgba(0, 0, 0, 0.04) !important;
-    border-color: hsl(var(--border)) !important;
-  }
-  html:not(.dark) .glass,
-  html:not(.dark) .glass-strong {
-    background: hsl(var(--card) / 0.6) !important;
-    border-color: hsl(var(--border)) !important;
-  }
-
-  /* Mapbox popup → light variant */
-  html:not(.dark) .feyrn-popup .mapboxgl-popup-content,
-  html:not(.dark) .mapboxgl-popup .mapboxgl-popup-content {
-    background: hsl(var(--card)) !important;
-    color: hsl(var(--card-foreground)) !important;
-    border-color: hsl(var(--border)) !important;
-  }
-  html:not(.dark) .feyrn-popup .mapboxgl-popup-tip,
-  html:not(.dark) .mapboxgl-popup .mapboxgl-popup-tip {
-    border-top-color: hsl(var(--card)) !important;
-    border-bottom-color: hsl(var(--card)) !important;
-  }
-  html:not(.dark) .feyrn-popup .mapboxgl-popup-close-button,
-  html:not(.dark) .mapboxgl-popup .mapboxgl-popup-close-button {
-    color: hsl(var(--foreground)) !important;
-    background: rgba(0, 0, 0, 0.06) !important;
+    --radius: 1.5rem;
   }
 }
 

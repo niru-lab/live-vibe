@@ -68,7 +68,7 @@ export const CardDeck = ({ cards, sentCardIds, onSend }: CardDeckProps) => {
       <div className="mx-auto w-full sm:max-w-[340px]">
         {progress}
         <div className="mt-5">{switcher}</div>
-        <div className="flex min-h-[226px] items-center justify-center text-center text-[13px] text-[#8A7460] dark:text-[#7A7A85]">
+        <div className="flex min-h-[226px] items-center justify-center text-center text-[13px] text-[#7A7A85]">
           Keine Karten in dieser Kategorie.
         </div>
       </div>

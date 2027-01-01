@@ -108,7 +108,7 @@ export const EventHeroCard = ({ event, counts, myPosition }: EventHeroCardProps)
           <span
             className={cn(
               'flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold',
-              live ? 'bg-black/45 text-white backdrop-blur-md' : 'bg-[#FBEBDD] text-[#2b1a12]',
+              live ? 'bg-black/45 text-white backdrop-blur-md' : 'bg-white/15 text-white backdrop-blur-md',
             )}
           >
             {live ? <Clock weight="bold" className="h-4 w-4" /> : <CalendarBlank weight="bold" className="h-4 w-4" />}

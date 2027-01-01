@@ -13,7 +13,7 @@ export const EventsPromoCard = ({ title, subtitle, onClick, testId }: EventsProm
     type="button"
     onClick={onClick}
     data-testid={testId}
-    className="flex w-full items-center gap-4 rounded-3xl bg-[#FBEBDD] p-4 text-left transition active:scale-[0.99] dark:bg-primary/15"
+    className="flex w-full items-center gap-4 rounded-3xl p-4 text-left transition active:scale-[0.99] bg-primary/15"
   >
     <span className="flex h-14 w-14 shrink-0 items-center justify-center text-4xl" aria-hidden>🎉</span>
     <span className="min-w-0 flex-1">

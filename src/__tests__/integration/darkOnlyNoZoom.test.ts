@@ -13,6 +13,18 @@ describe('Dark only', () => {
     assert.ok(html.includes("root.classList.add('dark')"));
     assert.ok(!html.includes("|| 'light'"));
   });
+  test('no light design is left in the styles or components', () => {
+    const css = read('src/index.css');
+    assert.ok(!css.includes('html:not(.dark)'));
+    assert.ok(!css.includes('#FFFBF8'));
+    assert.ok(!css.includes('Light mode'));
+    for (const f of ['src/components/CategorySwitcher.tsx', 'src/components/messaging/SendMessageDialog.tsx',
+      'src/components/reviews/OpenReviewsCard.tsx', 'src/components/events/EventHeroCard.tsx', 'src/pages/Reviews.tsx', 'src/pages/Events.tsx']) {
+      const src = read(f);
+      assert.ok(!src.includes('dark:'), `${f} still has light/dark variants`);
+      assert.ok(!/#FBEBDD|#FF5C00|bg-gray-100|text-gray-900/.test(src), `${f} still has a light color`);
+    }
+  });
   test('there is no light-mode switch in the settings', () => {
     const settings = read('src/components/profile/ProfileSettings.tsx');
     assert.ok(!settings.includes('Dark Mode'));

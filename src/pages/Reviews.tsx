@@ -32,7 +32,7 @@ export default function Reviews() {
         {isLoading && <Skeleton className="h-96 w-full rounded-3xl" />}
 
         {done ? (
-          <div className="flex flex-col items-center rounded-3xl bg-[#FBEBDD]/70 px-6 py-12 text-center dark:bg-primary/10" data-testid="reviews-done">
+          <div className="flex flex-col items-center rounded-3xl px-6 py-12 text-center bg-primary/10" data-testid="reviews-done">
             <CheckCircle weight="fill" className="h-16 w-16 text-primary" />
             <h2 className="mt-3 text-xl font-bold">{done.reviewed > 0 ? 'Danke für deine Bewertung!' : 'Alles erledigt'}</h2>
             {done.points > 0 && <p className="mt-1 text-3xl font-black text-primary">+{done.points} Punkte ✨</p>}
@@ -48,7 +48,7 @@ export default function Reviews() {
             </p>
           </div>
         ) : open && open.length > 0 && !started ? (
-          <div className="rounded-3xl bg-[#FBEBDD]/70 p-6 text-center dark:bg-primary/10" data-testid="reviews-intro">
+          <div className="rounded-3xl p-6 text-center bg-primary/10" data-testid="reviews-intro">
             <p className="text-4xl">🌙</p>
             <h2 className="mt-2 text-xl font-bold">
               {open.length === 1 ? 'Wie war dein Abend?' : `Du warst in ${open.length} Spots`}

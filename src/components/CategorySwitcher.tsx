@@ -15,13 +15,13 @@ const LABELS: Record<DeckCategory, string> = {
 
 /** Active surface per category — light default, dark override. */
 const ACTIVE: Record<DeckCategory, string> = {
-  all: 'bg-[#E8D5C4] text-[#1A1208] dark:bg-[#2A2A35] dark:text-white',
-  normal: 'bg-[#FF5C00] text-white dark:bg-[#7C3AED]',
-  deep: 'bg-[#FF7A2E] text-white dark:bg-[#3B82F6]',
-  flirty: 'bg-[#FF9F5C] text-white dark:bg-[#EC4899]',
+  all: 'bg-[#2A2A35] text-white',
+  normal: 'text-white bg-[#7C3AED]',
+  deep: 'text-white bg-[#3B82F6]',
+  flirty: 'text-white bg-[#EC4899]',
 };
 
-const INACTIVE = 'bg-[#F5EBE2] text-[#8A7460] dark:bg-[#16161E] dark:text-[#8A8A95]';
+const INACTIVE = 'bg-[#16161E] text-[#8A8A95]';
 
 interface CategorySwitcherProps {
   available: DeckCategory[];

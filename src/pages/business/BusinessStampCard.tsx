@@ -150,7 +150,7 @@ export default function BusinessStampCard() {
         <div className="grid gap-6 lg:grid-cols-[minmax(280px,360px)_1fr]" data-testid="stamp-card-live">
           <div className="space-y-3">
             <div className="flex items-center justify-between">
-              <span className={cn('rounded-full px-2.5 py-1 text-xs font-medium', card.status === 'active' ? 'bg-green-500/15 text-green-600 dark:text-green-400' : 'bg-muted text-muted-foreground')} data-testid="stamp-card-status">
+              <span className={cn('rounded-full px-2.5 py-1 text-xs font-medium', card.status === 'active' ? 'bg-green-500/15 text-green-400' : 'bg-muted text-muted-foreground')} data-testid="stamp-card-status">
                 {card.status === 'active' ? '● Live' : 'Pausiert'}
               </span>
             </div>

@@ -282,7 +282,7 @@ function ChatCard({
           </div>
           <p className="text-sm text-foreground/80 line-clamp-2 break-words">{conv.lastMessage.content}</p>
           {pendingOutgoing && (
-            <p className="text-[11px] text-amber-600 dark:text-amber-400 mt-1">Nachricht gesendet — warte auf Bestätigung</p>
+            <p className="text-[11px] text-amber-400 mt-1">Nachricht gesendet — warte auf Bestätigung</p>
           )}
           {declined && (
             <p className="text-[11px] text-destructive mt-1">Anfrage wurde abgelehnt</p>
@@ -334,7 +334,7 @@ function MessageCard({ message, isSent, onClick }: { message: any; isSent: boole
               {format(new Date(message.created_at), 'dd. MMM, HH:mm', { locale: de })}
             </span>
             {message.includes_address && (
-              <span className="flex items-center gap-1 text-green-600 dark:text-green-500"><MapPin weight="thin" className="h-3 w-3" /> Adresse</span>
+              <span className="flex items-center gap-1 text-green-500"><MapPin weight="thin" className="h-3 w-3" /> Adresse</span>
             )}
             {isSent && message.is_read && <span className="flex items-center gap-1 text-primary">✓✓ Gelesen</span>}
           </div>

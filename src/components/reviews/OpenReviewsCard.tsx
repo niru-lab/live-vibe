@@ -15,7 +15,7 @@ export const OpenReviewsCard = ({ className }: { className?: string }) => {
       type="button"
       onClick={() => navigate('/reviews')}
       data-testid="open-reviews-card"
-      className={`flex w-full items-center gap-3 rounded-3xl bg-[#FBEBDD] p-4 text-left transition active:scale-[0.99] dark:bg-primary/15 ${className ?? ''}`}
+      className={`flex w-full items-center gap-3 rounded-3xl bg-primary/15 p-4 text-left transition active:scale-[0.99] ${className ?? ''}`}
     >
       <span className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-background/70 text-2xl">
         ⭐

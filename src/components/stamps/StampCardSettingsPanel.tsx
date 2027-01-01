@@ -102,7 +102,7 @@ const CounterQr = ({ settings, venueId, venueName, reward }: { settings: StampCa
     <Section icon={QrCode} title="Theken-QR" testId="stamp-counter-qr"
       text="Stell den QR-Code an die Theke. Gäste mit deiner Karte scannen ihn nach dem Kauf – 1 Stempel pro Tag, nur direkt bei dir vor Ort. Dein Team muss nichts tun.">
       {!settings.venue_has_location && (
-        <p className="flex items-start gap-2 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-xs text-amber-700 dark:text-amber-300" data-testid="stamp-no-location">
+        <p className="flex items-start gap-2 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-xs text-amber-300" data-testid="stamp-no-location">
           <Warning className="mt-0.5 h-4 w-4 shrink-0" />
           Für deine Location ist noch keine Adresse mit Standort hinterlegt. Ohne Standort kann niemand stempeln – trag die Adresse in deinem Venue-Profil ein.
         </p>
