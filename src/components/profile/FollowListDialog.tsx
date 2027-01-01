@@ -177,7 +177,7 @@ const MutualLikesList = ({ posts, isLoading, onClose }: { posts: MutualLikedPost
       {posts.map((post) => (
         <button
           key={post.post_id}
-          onClick={() => { onClose(); navigate(`/?post=${post.post_id}`); }}
+          onClick={() => { onClose(); navigate(`/feed?post=${post.post_id}`); }}
           className="w-full flex items-center gap-3 p-2 rounded-xl glass hover:bg-white/10 transition-colors text-left"
         >
           <div className="relative h-16 w-16 rounded-lg overflow-hidden bg-[#12121A] shrink-0">

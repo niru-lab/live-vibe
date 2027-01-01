@@ -42,14 +42,16 @@ export async function createNotification(opts: {
   if (error) console.error('createNotification failed', error);
 }
 
-export function notificationText(type: string, username: string): string {
+export function notificationText(type: string, username: string, refType?: string | null): string {
+  // Likes/comments come from posts or events (see notify_on_like / notify_on_comment): name the right one.
+  const thing = refType === 'event' ? 'dein Event' : 'deinen Post';
   switch (type) {
     case 'follow':
       return `${username} folgt dir jetzt 👤`;
     case 'comment':
-      return `${username} hat dein Event kommentiert 💬`;
+      return `${username} hat ${thing} kommentiert 💬`;
     case 'like':
-      return `${username} mag dein Event ❤️`;
+      return `${username} mag ${thing} ❤️`;
     case 'message_request':
       return `${username} hat dir geschrieben ✉️`;
     case 'event_join_request':
@@ -94,9 +96,10 @@ export function notificationHref(n: {
   if (n.ref_type === 'event' && n.ref_id) return `/events/${n.ref_id}`;
   if (n.ref_type === 'profile' && n.actor?.username) return `/profile/${n.actor.username}`;
   if (n.ref_type === 'dm') return `/messages`;
-  if (n.ref_type === 'post' && n.ref_id) return `/`;
+  // Must be /feed: '/' redirects logged-in users to the feed and drops ?post (bug 01.01.2027: notification "jumped back").
+  if (n.ref_type === 'post' && n.ref_id) return `/feed?post=${n.ref_id}`;
   if (n.actor?.username) return `/profile/${n.actor.username}`;
-  return '/';
+  return '/feed';
 }
 
 export function relativeTime(iso: string): string {

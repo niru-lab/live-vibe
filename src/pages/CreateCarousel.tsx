@@ -76,7 +76,7 @@ export default function CreateCarousel() {
         });
       }
       toast({ title: 'Carousel gepostet! 🎉', description: `${mediaItems.length} Medien wurden erfolgreich geteilt.` });
-      navigate('/');
+      navigate('/feed');
     } catch (error: any) { console.error('Upload error:', error); toast({ variant: 'destructive', title: 'Fehler beim Upload', description: error.message || 'Bitte versuche es erneut.' }); }
     finally { setIsUploading(false); }
   };

@@ -332,7 +332,7 @@ export default function CreatePost() {
         setShareOpen(true);
         return;
       }
-      navigate('/');
+      navigate('/feed');
     } catch (error: any) { console.error('Upload error:', error); toast({ variant: 'destructive', title: 'Fehler beim Upload', description: error.message || 'Bitte versuche es erneut.' }); }
     finally { setIsUploading(false); }
   };
@@ -532,7 +532,7 @@ export default function CreatePost() {
         open={shareOpen}
         role="guest"
         profileId={profile?.id}
-        onClose={() => { setShareOpen(false); navigate('/'); }}
+        onClose={() => { setShareOpen(false); navigate('/feed'); }}
       />
     </AppLayout>
   );

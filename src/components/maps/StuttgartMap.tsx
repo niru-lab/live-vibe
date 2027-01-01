@@ -697,7 +697,7 @@ export function StuttgartMap({ selectedCity, selectedCategory: externalCategory,
                             <div
                               key={post.id}
                               className="relative aspect-square rounded-lg overflow-hidden cursor-pointer"
-                              onClick={() => navigate(`/?venue=${popupInfo.data.id}`)}
+                              onClick={() => navigate(`/feed?venue=${popupInfo.data.id}`)}
                             >
                               {isTextOnlyPost(post) ? (
                                 <TextPostTile caption={post.caption} size="xs" />
@@ -722,7 +722,7 @@ export function StuttgartMap({ selectedCity, selectedCategory: externalCategory,
                       size="sm"
                       className="w-full mt-1 text-xs"
                       variant="outline"
-                      onClick={() => navigate(`/?venue=${popupInfo.data.id}`)}
+                      onClick={() => navigate(`/feed?venue=${popupInfo.data.id}`)}
                     >
                       Alle Posts ansehen
                     </Button>

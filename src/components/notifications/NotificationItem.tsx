@@ -12,7 +12,7 @@ interface Props {
 export const NotificationItem = ({ notification, onSelect }: Props) => {
   const username = notification.actor?.display_name || notification.actor?.username || 'Jemand';
   const href = notificationHref(notification);
-  const text = notificationText(notification.type, username);
+  const text = notificationText(notification.type, username, notification.ref_type);
   const unread = !notification.is_read;
 
   return (
