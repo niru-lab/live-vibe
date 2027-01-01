@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient, useInfiniteQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { cityOrFilter } from '@/lib/feedCity';
+import { isMissingFeedFunction } from '@/lib/feedForYou';
 import { useProfile } from './useProfile';
 import type { Tables, TablesInsert } from '@/integrations/supabase/types';
 
@@ -167,10 +168,18 @@ export const useDeletePost = () => {
 };
 
 export type FeedMode = 'all' | 'city' | 'onsite';
+const FEED_COLUMNS = `
+          *,
+          author:profiles!posts_author_id_fkey(*),
+          event:events(*),
+          location:profiles!posts_location_id_fkey(*),
+          posted_as_venue:venues!posts_posted_as_venue_id_fkey(id, name, is_verified)
+        `;
 const PAGE_SIZE = 20;
 
 /** Paged feed (cursor = created_at). Authors come in the same query (one join, no N+1). */
 /**
+ * "Für dich" (mode 'all') = own posts, people I follow or who follow me, venues I follow, events with my music.
  * "Meine Stadt" = public posts from every city the user picked at sign-up (`myCities`).
  * "Vor Ort" = on-site verified posts from the city the user is in right now (`currentCity`).
  * Without cities / a current city the query stays off — the feed shows a hint instead of everything.
@@ -183,15 +192,19 @@ export const useInfinitePosts = (opts: { city?: string; mode: FeedMode; myCities
     enabled,
     initialPageParam: null as string | null,
     queryFn: async ({ pageParam }) => {
+      // "Für dich" (mode 'all'): only posts with a connection to me — filtered by the server (migration 0045).
+      if (opts.mode === 'all') {
+        const rpc = supabase.rpc.bind(supabase) as unknown as (fn: 'feed_for_you', args: { _before: string | null; _limit: number; _city: string | null }) => {
+          select: (columns: string) => PromiseLike<{ data: unknown; error: unknown }>;
+        };
+        const { data, error } = await rpc('feed_for_you', { _before: pageParam, _limit: PAGE_SIZE, _city: opts.city ?? null }).select(FEED_COLUMNS);
+        if (!error) return (data ?? []) as PostWithAuthor[];
+        if (!isMissingFeedFunction(error)) throw error;
+        // Server not updated yet: keep the old list so the feed never breaks.
+      }
       let query = supabase
         .from('posts')
-        .select(`
-          *,
-          author:profiles!posts_author_id_fkey(*),
-          event:events(*),
-          location:profiles!posts_location_id_fkey(*),
-          posted_as_venue:venues!posts_posted_as_venue_id_fkey(id, name, is_verified)
-        `)
+        .select(FEED_COLUMNS)
         .order('created_at', { ascending: false })
         .limit(PAGE_SIZE);
       if (pageParam) query = query.lt('created_at', pageParam);

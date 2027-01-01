@@ -5,6 +5,7 @@ import { AppLayout } from '@/components/layout/AppLayout';
 import { useAuth } from '@/contexts/AuthContext';
 import { useInfinitePosts, useLikePost, useUserLikes, type FeedMode } from '@/hooks/usePosts';
 import { useProfile } from '@/hooks/useProfile';
+import { EMPTY_FOR_YOU, FEED_TAB_LABELS } from '@/lib/feedForYou';
 import { useFeedAlgorithm } from '@/hooks/useFeedAlgorithm';
 import { useTaggedPosts } from '@/hooks/useEvents';
 import { useLivePosts } from '@/hooks/useLivePosts';
@@ -148,7 +149,7 @@ export default function Feed() {
         {!venueFilter && <FeedDealsStrip />}
         {!venueFilter && (
           <div className="mb-3 flex gap-2" role="tablist" aria-label="Feed-Filter">
-            {([['all', 'Alle'], ['city', 'Meine Stadt'], ['onsite', onsiteTabLabel(onsiteCity)]] as [FeedMode, string][]).map(([m, l]) => (
+            {([['all', FEED_TAB_LABELS.all], ['city', FEED_TAB_LABELS.city], ['onsite', onsiteTabLabel(onsiteCity)]] as [FeedMode, string][]).map(([m, l]) => (
               <button
                 key={m}
                 role="tab"
@@ -240,12 +241,12 @@ export default function Feed() {
               <Confetti weight="thin" className="h-10 w-10 text-muted-foreground" />
             </div>
             <h2 className="mb-2 text-lg font-semibold text-foreground">
-              {venueFilter ? 'Keine Posts für diese Location' : selectedCity !== 'all' || mode !== 'all' ? 'Keine passenden Posts' : 'Noch keine Posts'}
+              {venueFilter ? 'Keine Posts für diese Location' : selectedCity !== 'all' || mode !== 'all' ? 'Keine passenden Posts' : EMPTY_FOR_YOU.title}
             </h2>
             <p className="mb-6 max-w-xs text-sm text-muted-foreground">
               {venueFilter 
                 ? 'Für diese Location wurden noch keine Posts geteilt.'
-                : selectedCity !== 'all' || mode !== 'all' ? 'Mit anderen Filtern findest du vielleicht deinen nächsten Vibe.' : 'Teile deinen ersten Moment.'}
+                : selectedCity !== 'all' || mode !== 'all' ? 'Mit anderen Filtern findest du vielleicht deinen nächsten Vibe.' : EMPTY_FOR_YOU.text}
             </p>
             {venueFilter ? (
               <Button onClick={() => setSearchParams({})} variant="outline">
@@ -255,7 +256,7 @@ export default function Feed() {
               <div className="flex flex-wrap justify-center gap-2">
                 {selectedCity !== 'all' || mode !== 'all' ? (
                   <Button variant="outline" onClick={() => { setSelectedCity('all'); setMode('all'); }}>Filter zurücksetzen</Button>
-                ) : <Button onClick={() => navigate('/create')} variant="outline">Moment teilen</Button>}
+                ) : <Button data-testid="feed-empty-my-city" onClick={() => setMode('city')} variant="outline">{EMPTY_FOR_YOU.action}</Button>}
                 <Button onClick={() => navigate('/discover')}>Karte entdecken</Button>
               </div>
             )}
