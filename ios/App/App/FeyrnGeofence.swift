@@ -1,5 +1,6 @@
 import Foundation
 import UIKit
+import WebKit
 import CoreLocation
 import UserNotifications
 import Capacitor
@@ -276,9 +277,41 @@ public class FeyrnGeofencePlugin: CAPPlugin, CAPBridgedPlugin, NotificationHandl
     }
 }
 
+/// Keeps the app page at 100 %: no zoom when a text field is focused, no pinch-zoom of the page,
+/// and no sideways shift. Maps still zoom — Mapbox handles its own touch gestures inside the page.
+final class FeyrnNoZoomScrollDelegate: NSObject, UIScrollViewDelegate {
+    func viewForZooming(in scrollView: UIScrollView) -> UIView? { nil }
+
+    func scrollViewWillBeginZooming(_ scrollView: UIScrollView, with view: UIView?) {
+        scrollView.pinchGestureRecognizer?.isEnabled = false
+    }
+
+    func scrollViewDidZoom(_ scrollView: UIScrollView) {
+        if abs(scrollView.zoomScale - 1) > 0.001 { scrollView.setZoomScale(1, animated: false) }
+    }
+
+    func scrollViewDidScroll(_ scrollView: UIScrollView) {
+        // The page never scrolls sideways (overflow-x: clip); iOS may still shift it to show a focused field.
+        if scrollView.contentOffset.x != 0 { scrollView.contentOffset.x = 0 }
+    }
+}
+
 /// Root view controller (Main.storyboard): registers the app's own plugins with the Capacitor bridge.
 class FeyrnBridgeViewController: CAPBridgeViewController {
+    private let noZoom = FeyrnNoZoomScrollDelegate()
+
     override open func capacitorDidLoad() {
         bridge?.registerPluginInstance(FeyrnGeofencePlugin())
+        lockPageZoom()
+    }
+
+    private func lockPageZoom() {
+        guard let scrollView = webView?.scrollView else { return }
+        // Replaces Capacitor's own scroll delegate, which only disables pinch-zoom (same job, plus focus zoom).
+        scrollView.delegate = noZoom
+        scrollView.minimumZoomScale = 1
+        scrollView.maximumZoomScale = 1
+        scrollView.bouncesZoom = false
+        scrollView.pinchGestureRecognizer?.isEnabled = false
     }
 }

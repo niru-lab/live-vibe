@@ -3,7 +3,6 @@ import { useNavigate, Link } from 'react-router-dom';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
-import { Switch } from '@/components/ui/switch';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -14,9 +13,8 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { Lock, SignOut, PencilSimple, Star, Shield, CaretLeft, Moon, Sun, Trash, FileText, Scales, ShieldCheck, Prohibit, Warning, Lifebuoy } from '@phosphor-icons/react';
+import { Lock, SignOut, PencilSimple, Star, Shield, CaretLeft, Trash, FileText, Scales, ShieldCheck, Prohibit, Warning, Lifebuoy } from '@phosphor-icons/react';
 import { useAuth } from '@/contexts/AuthContext';
-import { useTheme } from '@/components/ThemeProvider';
 import { EditProfileDialog } from './EditProfileDialog';
 import { PrivacySettings } from './PrivacySettings';
 import { PushSettings } from './PushSettings';
@@ -32,8 +30,6 @@ export const ProfileSettings = ({ open, onOpenChange, profile }: ProfileSettings
   const [editOpen, setEditOpen] = useState(false);
   const [privacyOpen, setPrivacyOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
-  const { theme, setTheme } = useTheme();
-  const isDark = theme === 'dark';
   const swipeStart = useRef<{ x: number; y: number } | null>(null);
   const isVenueAccount = profile?.role === 'venue_owner';
   const { data: myVenue } = useMyVenue();
@@ -56,17 +52,6 @@ export const ProfileSettings = ({ open, onOpenChange, profile }: ProfileSettings
     isConfirming, isDeleting, errorMessage,
     requestDelete, cancelDelete, confirmDelete,
   } = useDeleteAccount();
-
-  const handleThemeToggle = (checked: boolean) => {
-    const next = checked ? 'dark' : 'light';
-    setTheme(next);
-    try {
-      localStorage.setItem('feyrn_theme', next);
-      const root = document.documentElement;
-      if (next === 'dark') root.setAttribute('data-theme', 'dark');
-      else root.removeAttribute('data-theme');
-    } catch {}
-  };
 
   const handleSignOut = async () => { await signOut(); onOpenChange(false); navigate('/auth'); };
 
@@ -151,24 +136,6 @@ export const ProfileSettings = ({ open, onOpenChange, profile }: ProfileSettings
             ))}
             <Separator />
             <PushSettings profile={profile} />
-            <Separator />
-            <div>
-              <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground mb-3">
-                {isDark ? <Moon weight="thin" className="h-4 w-4" /> : <Sun weight="thin" className="h-4 w-4" />}
-                Darstellung
-              </div>
-              <div className="flex items-center justify-between gap-3 h-11 px-3 rounded-md hover:bg-accent/50 transition-colors">
-                <div className="flex items-center gap-3">
-                  {isDark ? (
-                    <Moon weight="thin" className="h-4 w-4 text-muted-foreground" />
-                  ) : (
-                    <Sun weight="thin" className="h-4 w-4 text-muted-foreground" />
-                  )}
-                  <span className="text-sm">Dark Mode</span>
-                </div>
-                <Switch checked={isDark} onCheckedChange={handleThemeToggle} aria-label="Dark Mode umschalten" />
-              </div>
-            </div>
             <Separator />
             <div>
               <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground mb-3">

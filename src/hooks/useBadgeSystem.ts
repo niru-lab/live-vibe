@@ -161,6 +161,10 @@ export const getNextBadge = (currentLevel: number) => {
   return BADGE_LEVELS[currentLevel + 1];
 };
 
+/** Sum of the ledger entries of the last 7 days; never negative. (Was a random placeholder before 01.01.2027.) */
+export const weeklyGainFrom = (rows: { delta: number | null }[]): number =>
+  Math.max(0, rows.reduce((sum, r) => sum + (Number.isFinite(r.delta) ? (r.delta as number) : 0), 0));
+
 export const useBadgeSystem = (profileId: string | undefined) => {
   return useQuery({
     queryKey: ['badge-system', profileId],
@@ -202,6 +206,16 @@ export const useBadgeSystem = (profileId: string | undefined) => {
         .from('event_attendees')
         .select('*', { count: 'exact', head: true })
         .eq('user_id', profileId);
+
+      // Points of the last 7 days from the real ledger (readable only for your own profile; others get 0 → hidden).
+      const since = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
+      const { data: ledger } = await supabase
+        .from('point_ledger')
+        .select('delta')
+        .eq('profile_id', profileId)
+        .gte('created_at', since)
+        .limit(1000);
+      const weeklyGain = weeklyGainFrom(ledger ?? []);
 
       // Calculate category scores (simplified - in production this would be more complex)
       const contentScore = Math.min(((postsCount || 0) / 50) * 100, 100);
@@ -268,7 +282,7 @@ export const useBadgeSystem = (profileId: string | undefined) => {
           performance: performanceScore,
         },
         activeStreaks,
-        weeklyGain: Math.floor(Math.random() * 500) + 100, // Placeholder - would need proper tracking
+        weeklyGain: Math.min(weeklyGain, totalPoints),
       };
     },
     enabled: !!profileId,

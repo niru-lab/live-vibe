@@ -542,6 +542,8 @@
 
 /* iOS zooms the whole WebView when a focused field's font is < 16px and stays zoomed
    (content cut off on the right, sideways scrolling). Small inputs get 16px on iOS only. */
+html { color-scheme: dark; }
+
 @supports (-webkit-touch-callout: none) {
   /* !important: also beats inline styles (style={{ fontSize: 14 }}), which caused the zoom on the sign-in screen. */
   input, textarea, select { font-size: max(16px, 1em) !important; }

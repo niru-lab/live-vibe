@@ -102,7 +102,7 @@ const queryClient = new QueryClient({
 const App = () => (
   <QueryClientProvider client={queryClient}>
     <IconContext.Provider value={{ weight: "thin", size: 24 }}>
-      <ThemeProvider defaultTheme="light" storageKey="feyrn-theme">
+      <ThemeProvider>
         <AuthProvider>
           <TooltipProvider>
             <ErrorBoundary>

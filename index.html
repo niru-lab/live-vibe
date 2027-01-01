@@ -13,6 +13,7 @@
     <!-- PWA / Installable Web App -->
     <link rel="manifest" href="/manifest.webmanifest" />
     <meta name="theme-color" content="#0A0A0F" />
+    <meta name="color-scheme" content="dark" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -37,20 +38,13 @@
 
   <body>
     <script>
-      // Apply saved theme before first paint to prevent flash
+      // Feyrn is dark only (since 01.01.2027): set before first paint, old light-mode choices are ignored.
       (function () {
-        try {
-          var t = localStorage.getItem('feyrn-theme') || localStorage.getItem('feyrn_theme') || 'light';
-          var root = document.documentElement;
-          root.classList.remove('light', 'dark');
-          if (t === 'dark') {
-            root.classList.add('dark');
-            root.setAttribute('data-theme', 'dark');
-          } else {
-            root.classList.add('light');
-            root.removeAttribute('data-theme');
-          }
-        } catch (e) {}
+        var root = document.documentElement;
+        root.classList.remove('light');
+        root.classList.add('dark');
+        root.setAttribute('data-theme', 'dark');
+        try { localStorage.removeItem('feyrn_theme'); localStorage.setItem('feyrn-theme', 'dark'); } catch (e) {}
       })();
     </script>
     <div id="root"></div>

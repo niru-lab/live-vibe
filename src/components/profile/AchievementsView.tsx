@@ -1,6 +1,6 @@
 import { Circle, Fire } from '@phosphor-icons/react';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
-import { STREAKS, type BadgeData } from '@/hooks/useBadgeSystem';
+import type { BadgeData } from '@/hooks/useBadgeSystem';
 
 interface AchievementsViewProps {
   open: boolean;
@@ -12,8 +12,6 @@ interface AchievementsViewProps {
 export const AchievementsView = ({ open, onOpenChange, badgeData }: AchievementsViewProps) => {
   if (!badgeData) return null;
 
-  const activeStreak = STREAKS.find((s) => badgeData.activeStreaks.includes(s.id));
-  const streakDays = (activeStreak as any)?.days ?? (badgeData as any).streakDays ?? 0;
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -68,7 +66,7 @@ export const AchievementsView = ({ open, onOpenChange, badgeData }: Achievements
               </p>
               {badgeData.weeklyGain > 0 && (
                 <p className="mt-1 text-primary" style={{ fontSize: '11px' }}>
-                  +{badgeData.weeklyGain.toLocaleString()} diese Woche
+                  +{badgeData.weeklyGain.toLocaleString('de-DE')} diese Woche
                 </p>
               )}
               <p
@@ -79,8 +77,8 @@ export const AchievementsView = ({ open, onOpenChange, badgeData }: Achievements
               </p>
             </div>
 
-            {/* Streak */}
-            <div className="rounded-2xl p-4 bg-card border border-border">
+            {/* Days on Feyrn (real value; there is no login-streak tracking, so no streak is shown) */}
+            <div className="rounded-2xl p-4 bg-card border border-border" data-testid="achievements-days">
               <div
                 className="flex items-center justify-center mb-3"
                 style={{
@@ -93,17 +91,14 @@ export const AchievementsView = ({ open, onOpenChange, badgeData }: Achievements
                 <Fire weight="fill" style={{ width: '14px', height: '14px', color: '#c17a2a' }} />
               </div>
               <p className="text-foreground" style={{ fontSize: '22px', fontWeight: 600, lineHeight: 1.1 }}>
-                {streakDays}
-                <span style={{ fontSize: '13px', fontWeight: 400, marginLeft: '4px' }}>Tage</span>
-              </p>
-              <p className="mt-1" style={{ fontSize: '11px', color: '#c17a2a' }}>
-                {activeStreak ? 'Streak aktiv' : 'Kein Streak'}
+                {badgeData.appDays}
+                <span style={{ fontSize: '13px', fontWeight: 400, marginLeft: '4px' }}>{badgeData.appDays === 1 ? 'Tag' : 'Tage'}</span>
               </p>
               <p
                 className="mt-2 text-muted-foreground uppercase"
                 style={{ fontSize: '11px', letterSpacing: '0.04em' }}
               >
-                Login Streak
+                Dabei bei Feyrn
               </p>
             </div>
           </div>
