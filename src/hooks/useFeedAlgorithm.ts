@@ -39,7 +39,10 @@ function postGenres(post: PostWithAuthor): string[] {
   return [...eventGenres, ...extra];
 }
 
-function calculatePostScore(
+/** Share of the likes/comments points a post keeps at a given age in hours. */
+export const engagementFactor = (hoursOld: number): number => (hoursOld < 24 ? 1 : hoursOld < 48 ? 0.5 : 0);
+
+export function calculatePostScore(
   post: PostWithAuthor,
   followingIds: string[],
   locationCounts: Map<string, number>,
@@ -52,9 +55,10 @@ function calculatePostScore(
     (Date.now() - new Date(post.created_at).getTime()) / (1000 * 60);
   score += Math.max(0, 50 - minutesOld / 60);
 
-  // 2. Engagement
-  score += (post.likes_count || 0) * 2;
-  score += (post.comments_count || 0) * 3;
+  // 2. Engagement – counts fully for fresh posts and fades with the post's age (100 % < 24 h, 50 % < 48 h, then 0),
+  //    so last weekend's popular post no longer beats tonight's (decision 01.01.2027).
+  const engagement = (post.likes_count || 0) * 2 + (post.comments_count || 0) * 3;
+  score += engagement * engagementFactor(minutesOld / 60);
 
   // 3. Author popularity (capped at 30)
   const authorPoints = post.author?.social_cloud_points || 0;
