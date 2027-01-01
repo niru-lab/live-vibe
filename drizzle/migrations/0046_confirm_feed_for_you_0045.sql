@@ -1,0 +1,1 @@
+COMMENT ON FUNCTION public.feed_for_you(timestamptz, integer, text) IS 'Feed Für dich: Beiträge mit Bezug zum angemeldeten Nutzer; Sichtbarkeit weiterhin über die posts-Policy.';

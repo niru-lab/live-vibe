@@ -4418,6 +4418,45 @@ export type Database = {
           venue_name: string
         }[]
       }
+      feed_for_you: {
+        Args: { _before?: string; _city?: string; _limit?: number }
+        Returns: {
+          author_id: string
+          caption: string | null
+          city: string | null
+          city_id: string | null
+          comments_count: number
+          created_at: string
+          crowd_level: number | null
+          deleted_at: string | null
+          event_id: string | null
+          expires_at: string | null
+          id: string
+          is_moment_x: boolean
+          latitude: number | null
+          likes_count: number
+          location_id: string | null
+          location_name: string | null
+          longitude: number | null
+          media_type: string
+          media_url: string
+          mood: number | null
+          music_artist: string | null
+          music_fit: boolean | null
+          music_title: string | null
+          music_url: string | null
+          on_site_verified: boolean
+          post_type: Database["public"]["Enums"]["post_type"]
+          posted_as_venue_id: string | null
+          venue_id: string | null
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "posts"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       feed_live_deals: {
         Args: Record<PropertyKey, never>
         Returns: {
