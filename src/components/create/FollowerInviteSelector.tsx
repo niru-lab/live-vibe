@@ -3,10 +3,9 @@ import { useProfile } from '@/hooks/useProfile';
 import { useFollowers } from '@/hooks/useFollowLists';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Input } from '@/components/ui/input';
-import { Checkbox } from '@/components/ui/checkbox';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { MagnifyingGlass, Users, X } from '@phosphor-icons/react';
+import { Check, MagnifyingGlass, Users, X } from '@phosphor-icons/react';
 
 interface FollowerInviteSelectorProps { selectedIds: string[]; onSelectionChange: (ids: string[]) => void; }
 
@@ -14,7 +13,8 @@ export const FollowerInviteSelector = ({ selectedIds, onSelectionChange }: Follo
   const { data: profile } = useProfile();
   const { data: followers = [], isLoading } = useFollowers(profile?.id);
   const [search, setSearch] = useState('');
-  const filtered = followers.filter((f) => f.display_name.toLowerCase().includes(search.toLowerCase()) || f.username.toLowerCase().includes(search.toLowerCase()));
+  const q = search.toLowerCase();
+  const filtered = followers.filter((f) => (f.display_name ?? '').toLowerCase().includes(q) || (f.username ?? '').toLowerCase().includes(q));
   const toggleFollower = (id: string) => { if (selectedIds.includes(id)) onSelectionChange(selectedIds.filter((s) => s !== id)); else onSelectionChange([...selectedIds, id]); };
   const selectAll = () => { onSelectionChange(filtered.map((f) => f.id)); };
   const clearAll = () => { onSelectionChange([]); };
@@ -32,7 +32,7 @@ export const FollowerInviteSelector = ({ selectedIds, onSelectionChange }: Follo
       </div>
       {selectedIds.length > 0 && (
         <div className="flex flex-wrap gap-1.5">
-          {selectedIds.slice(0, 5).map((id) => { const f = followers.find((fl) => fl.id === id); if (!f) return null; return (<Badge data-testid="guest-list-item" key={id} variant="default" className="cursor-pointer gap-1 bg-primary/10 text-primary hover:bg-primary/20" onClick={() => toggleFollower(id)}>{f.display_name}<X weight="thin" className="h-3 w-3" /></Badge>); })}
+          {selectedIds.slice(0, 5).map((id) => { const f = followers.find((fl) => fl.id === id); if (!f) return null; return (<Badge data-testid="guest-list-item" key={id} variant="default" className="cursor-pointer gap-1 bg-primary/10 text-primary hover:bg-primary/20" onClick={() => toggleFollower(id)}>{f.display_name || f.username}<X weight="thin" className="h-3 w-3" /></Badge>); })}
           {selectedIds.length > 5 && <Badge variant="secondary">+{selectedIds.length - 5} weitere</Badge>}
         </div>
       )}
@@ -40,10 +40,14 @@ export const FollowerInviteSelector = ({ selectedIds, onSelectionChange }: Follo
         {isLoading ? <p className="p-4 text-center text-sm text-muted-foreground">Laden...</p> : filtered.length === 0 ? (
           <p className="p-4 text-center text-sm text-muted-foreground">{followers.length === 0 ? 'Noch keine Follower' : 'Keine Ergebnisse'}</p>
         ) : filtered.map((follower) => (
-          <button data-testid="guest-suggestion" key={follower.id} type="button" onClick={() => toggleFollower(follower.id)} className="flex w-full items-center gap-3 rounded-lg p-2 transition hover:bg-muted/50">
-            <Checkbox checked={selectedIds.includes(follower.id)} className="pointer-events-none" />
-            <Avatar className="h-8 w-8"><AvatarImage src={follower.avatar_url || undefined} /><AvatarFallback className="text-xs">{follower.display_name.charAt(0).toUpperCase()}</AvatarFallback></Avatar>
-            <div className="text-left"><p className="text-sm font-medium">{follower.display_name}</p><p className="text-xs text-muted-foreground">@{follower.username}</p></div>
+          <button data-testid="guest-suggestion" key={follower.id} type="button" aria-pressed={selectedIds.includes(follower.id)} onClick={() => toggleFollower(follower.id)} className="flex w-full items-center gap-3 rounded-lg p-2 transition hover:bg-muted/50">
+            {/* Visual tick only. A Radix <Checkbox> here (a button inside this button) re-fired the click through its hidden
+                form input inside the event form → endless toggle → "Maximum update depth exceeded" → error screen (bug 01.01.2027). */}
+            <span aria-hidden className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-sm border border-primary ${selectedIds.includes(follower.id) ? 'bg-primary text-primary-foreground' : ''}`}>
+              {selectedIds.includes(follower.id) && <Check weight="bold" className="h-3 w-3" />}
+            </span>
+            <Avatar className="h-8 w-8"><AvatarImage src={follower.avatar_url || undefined} /><AvatarFallback className="text-xs">{(follower.display_name || follower.username || '?').charAt(0).toUpperCase()}</AvatarFallback></Avatar>
+            <div className="text-left"><p className="text-sm font-medium">{follower.display_name || follower.username}</p><p className="text-xs text-muted-foreground">@{follower.username}</p></div>
           </button>
         ))}
       </div>
