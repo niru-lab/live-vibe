@@ -1,3 +1,13 @@
+## Change process (read before every change)
+Full version: project doc `claude/entwicklungsprozess.md`.
+- Pull first (`git pull github main`); never work on stale code.
+- One problem per change: fix the root cause, touch only the files needed. No drive-by refactors, renames or clean-ups.
+- Impact check before coding: find every caller (components, hooks, pages, edge functions, SQL functions); check old app builds (server changes stay additive and backwards compatible), web vs iOS (safe area, inputs ≥ 16px, `goBack`), push/cron/edge-function volume, query count/polling/Mapbox loads (no performance regressions), DSGVO and Apple rules (2.1 dead buttons, 3.1.3 no business links in the app, 5.1.1 "Immer" never mandatory). Never edit `src/integrations/supabase/*` or `.env`.
+- Required checks: `tsc -p tsconfig.app.json --noEmit`, eslint on changed files, `bun test`, `vite build`; a regression test for every bug fix; UI changes → browser check at 390 px (light + dark); migrations → local SQL test on an empty stub database (never on Supabase); native iOS changes → owner builds in Xcode before upload.
+- Read the full diff before committing; one topic per commit, German message with what and why. Risky areas (auth, RLS, payments, push, location, migrations, native iOS, data deletion) get an independent second review plus owner OK.
+- Order for DB changes: migration → Lovable applies it → then publish web / upload the app build. Remove old functions only once old builds are gone.
+- Every hand-off to the owner names the to-dos explicitly (migration to apply, edge function to deploy, build to upload).
+
 - Roles live in `public.user_roles` (checked via `has_role`); `profiles.role` is a read-only mirror set only by the `set_account_type` RPC — prevents users from escalating their own role.
 - Profiles are created only by the `on_auth_user_created` trigger; the client never inserts profiles — avoids duplicate/racing profile creation.
 - All non-public routes sit under `ProtectedRoute`; venue-only routes under `RoleRoute` — one place for access rules.
