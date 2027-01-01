@@ -9,7 +9,8 @@ import { readFileSync } from 'node:fs';
 describe('Follower invite list in the event form', () => {
   const src = readFileSync('src/components/create/FollowerInviteSelector.tsx', 'utf8');
   test('no interactive checkbox nested inside the row button', () => {
-    assert.ok(!src.includes('<Checkbox'));
+    assert.ok(!src.includes("from '@/components/ui/checkbox'"));
+    assert.ok(!/<Checkbox[\s/>]/.test(src.replace(/\{\/\*[\s\S]*?\*\/\}/g, '')));
     assert.ok(src.includes('aria-pressed={selectedIds.includes(follower.id)}'));
   });
   test('followers without a display name do not crash search or the list', () => {
